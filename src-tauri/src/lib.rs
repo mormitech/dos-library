@@ -1,0 +1,179 @@
+//! DOS Library: finds your DOS games, offers open-source remakes and source ports
+//! that run them natively, and starts everything else in DOSBox.
+
+pub mod catalog;
+pub mod discover;
+pub mod fsx;
+pub mod library;
+pub mod platform;
+pub mod scan;
+pub mod settings;
+
+use serde::Serialize;
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::sync::Mutex;
+use tauri::{AppHandle, Emitter, Manager, State};
+
+use catalog::{Catalog, DOSBOX};
+use discover::Candidate;
+use library::{Env, Row};
+use platform::Platform;
+use scan::Found;
+use settings::Settings;
+
+struct App {
+    catalog: Catalog,
+    settings: Mutex<Settings>,
+    settings_file: PathBuf,
+    home: PathBuf,
+    data: PathBuf,
+    found: Mutex<Vec<Found>>,
+}
+
+impl App {
+    fn env(&self) -> Env {
+        Env::new(Platform::current(), self.home.clone(), &self.data, &self.settings.lock().unwrap())
+    }
+
+    fn found(&self, key: &str) -> Result<Found, String> {
+        self.found.lock().unwrap().iter().find(|f| f.key == key).cloned().ok_or_else(|| format!("unknown game {key}"))
+    }
+
+    fn rows(&self) -> Vec<Row> {
+        let env = self.env();
+        self.found.lock().unwrap().iter().map(|f| library::row(&env, &self.catalog, f)).collect()
+    }
+}
+
+#[derive(Serialize, Clone)]
+struct LogLine {
+    key: String,
+    line: String,
+}
+
+fn logger(app: &AppHandle, key: &str) -> impl Fn(&str) + Send + Sync + 'static {
+    let app = app.clone();
+    let key = key.to_string();
+    move |line: &str| {
+        let _ = app.emit("log", LogLine { key: key.clone(), line: line.to_string() });
+    }
+}
+
+#[derive(Serialize)]
+struct Info {
+    platform: Platform,
+    last_root: Option<String>,
+    engines_dir: String,
+    games_dir: String,
+    remakes: usize,
+    speeds: Vec<(String, String)>,
+}
+
+#[tauri::command]
+fn info(app: State<App>) -> Info {
+    let env = app.env();
+    Info {
+        platform: env.platform,
+        last_root: app.settings.lock().unwrap().last_root.clone(),
+        engines_dir: env.engines_dir.to_string_lossy().into_owned(),
+        games_dir: env.games_dir.to_string_lossy().into_owned(),
+        remakes: app.catalog.games.iter().filter(|g| !g.is_dosbox_only()).count(),
+        speeds: library::SPEEDS.iter().map(|s| (s.0.to_string(), s.1.to_string())).collect(),
+    }
+}
+
+#[tauri::command]
+async fn discover(app: State<'_, App>) -> Result<Vec<Candidate>, String> {
+    Ok(discover::discover(&app.home, Platform::current(), &app.catalog))
+}
+
+#[tauri::command]
+async fn scan(app: State<'_, App>, root: String) -> Result<Vec<Row>, String> {
+    let path = PathBuf::from(&root);
+    if !path.is_dir() {
+        return Err(format!("Can't read the folder {root}"));
+    }
+    *app.found.lock().unwrap() = scan::scan(&path, &app.catalog);
+    {
+        let mut s = app.settings.lock().unwrap();
+        s.last_root = Some(root);
+        let _ = s.save(&app.settings_file);
+    }
+    Ok(app.rows())
+}
+
+#[tauri::command]
+async fn refresh(app: State<'_, App>) -> Result<Vec<Row>, String> {
+    Ok(app.rows())
+}
+
+#[tauri::command]
+async fn install(handle: AppHandle, app: State<'_, App>, key: String, engine: String) -> Result<Row, String> {
+    let f = app.found(&key)?;
+    let env = app.env();
+    let cat = app.catalog.clone();
+    let log = logger(&handle, &key);
+    let f2 = f.clone();
+    tauri::async_runtime::spawn_blocking(move || library::install(&env, &cat, &f2, &engine, &log)).await.map_err(|e| e.to_string())??;
+    Ok(library::row(&app.env(), &app.catalog, &f))
+}
+
+/// `screen` is the screen size in pixels, for engines that take a resolution.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+async fn play(
+    handle: AppHandle,
+    app: State<'_, App>,
+    key: String,
+    engine: String,
+    index: usize,
+    options: BTreeMap<String, serde_json::Value>,
+    screen: (u32, u32),
+) -> Result<(), String> {
+    let f = app.found(&key)?;
+    let env = app.env();
+    let log = logger(&handle, &key);
+    let mut extra = BTreeMap::new();
+    extra.insert("screen_width".to_string(), screen.0.to_string());
+    extra.insert("screen_height".to_string(), screen.1.to_string());
+    let start = library::prepare_play(&env, &app.catalog, &f, &engine, index, &options, &extra, &log)?;
+    library::spawn(start, log)
+}
+
+#[tauri::command]
+async fn play_dos(handle: AppHandle, app: State<'_, App>, key: String, program: String, speed: String) -> Result<(), String> {
+    let f = app.found(&key)?;
+    let env = app.env();
+    let cat = app.catalog.clone();
+    let log = logger(&handle, &key);
+    let dosbox = tauri::async_runtime::spawn_blocking(move || library::ensure_engine(&env, &cat, DOSBOX, &log))
+        .await
+        .map_err(|e| e.to_string())??;
+    library::spawn(library::dosbox_start(dosbox, &f, &program, &speed), logger(&handle, &key))
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            let home = app.path().home_dir()?;
+            let data = app.path().app_local_data_dir()?;
+            let settings_file = app.path().app_config_dir()?.join("settings.json");
+            let settings = Settings::load(&settings_file);
+            app.manage(App {
+                catalog: Catalog::builtin(),
+                settings: Mutex::new(settings),
+                settings_file,
+                home,
+                data,
+                found: Mutex::new(Vec::new()),
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![info, discover, scan, refresh, install, play, play_dos])
+        .run(tauri::generate_context!())
+        .expect("error while running DOS Library");
+}

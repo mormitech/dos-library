@@ -1,0 +1,1613 @@
+[
+  {
+    "id": "doom",
+    "title": "Doom",
+    "slug": "Doom",
+    "detect": [
+      "DOOM.WAD"
+    ],
+    "engine": "uzdoom",
+    "dos": "DOOM.EXE",
+    "launch": [
+      {
+        "args": [
+          "-iwad",
+          "{file:DOOM.WAD}"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "doom2",
+    "title": "Doom II",
+    "slug": "Doom II",
+    "detect": [
+      "DOOM2.WAD"
+    ],
+    "engine": "uzdoom",
+    "dos": "DOOM2.EXE",
+    "launch": [
+      {
+        "args": [
+          "-iwad",
+          "{file:DOOM2.WAD}"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "duke3d",
+    "title": "Duke Nukem 3D",
+    "slug": "Duke Nukem 3D",
+    "detect": [
+      "DUKE3D.GRP"
+    ],
+    "engine": "raze",
+    "dos": "DUKE3D.EXE",
+    "launch": [
+      {
+        "args": [
+          "-iwad",
+          "{file:DUKE3D.GRP}"
+        ],
+        "cwd": "{game}"
+      }
+    ]
+  },
+  {
+    "id": "redneck",
+    "title": "Redneck Rampage",
+    "slug": "Redneck Rampage",
+    "detect": [
+      "REDNECK.GRP"
+    ],
+    "engine": "raze",
+    "dos": "RAMPAGE.EXE",
+    "launch": [
+      {
+        "args": [
+          "-iwad",
+          "{file:REDNECK.GRP}"
+        ],
+        "cwd": "{game}"
+      }
+    ]
+  },
+  {
+    "id": "sw",
+    "title": "Shadow Warrior",
+    "slug": "Shadow Warrior",
+    "detect": [
+      "SW.GRP"
+    ],
+    "engine": "raze",
+    "dos": "SW.EXE",
+    "launch": [
+      {
+        "args": [
+          "-iwad",
+          "{file:SW.GRP}"
+        ],
+        "cwd": "{game}"
+      }
+    ]
+  },
+  {
+    "id": "descent",
+    "title": "Descent",
+    "slug": "Descent",
+    "detect": [
+      "DESCENT.HOG"
+    ],
+    "engine": "d1x",
+    "dos": "DESCENTR.EXE",
+    "launch": [
+      {
+        "args": [
+          "-hogdir",
+          "{game}"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dott",
+    "title": "Day of the Tentacle",
+    "slug": "Day of the Tentacle",
+    "detect": [
+      "TENTACLE.000"
+    ],
+    "engine": "scummvm",
+    "dos": "TENTACLE.EXE",
+    "launch": [
+      {
+        "args": [
+          "--path={game}",
+          "--auto-detect"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "monkey",
+    "title": "The Secret of Monkey Island",
+    "slug": "Monkey Island 1-2",
+    "detect": [
+      "MONKEY.000"
+    ],
+    "sub": "MONKEY1",
+    "engine": "scummvm",
+    "dos": "MONKEY.EXE",
+    "launch": [
+      {
+        "args": [
+          "--path={game}",
+          "--auto-detect"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "monkey2",
+    "title": "Monkey Island 2",
+    "slug": "Monkey Island 1-2",
+    "detect": [
+      "MONKEY2.000"
+    ],
+    "sub": "MONKEY2",
+    "engine": "scummvm",
+    "dos": "MONKEY2.EXE",
+    "launch": [
+      {
+        "args": [
+          "--path={game}",
+          "--auto-detect"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "samnmax",
+    "title": "Sam & Max Hit the Road",
+    "slug": "Sam and Max",
+    "detect": [
+      "SAMNMAX.EXE"
+    ],
+    "engine": "scummvm",
+    "dos": "SAMNMAX.EXE",
+    "launch": [
+      {
+        "args": [
+          "--path={game}",
+          "--auto-detect"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loom",
+    "title": "Loom",
+    "slug": "Loom",
+    "detect": [
+      "LOOM.EXE"
+    ],
+    "engine": "scummvm",
+    "dos": "LOOM.EXE",
+    "need": [
+      "00.LFL"
+    ],
+    "need_msg": "Data incomplete: 00.LFL and the room files are missing.",
+    "launch": [
+      {
+        "args": [
+          "--path={game}",
+          "--auto-detect"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gob1",
+    "title": "Gobliiins",
+    "slug": "Gobliiins",
+    "detect": [
+      "DISK1.STK",
+      "PLAY.EXE"
+    ],
+    "engine": "scummvm",
+    "dos": "RUNME.BAT",
+    "launch": [
+      {
+        "args": [
+          "--path={game}",
+          "--auto-detect"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gob2",
+    "title": "Gobliins 2",
+    "slug": "Gobliiins 2",
+    "detect": [
+      "LOADER.EXE",
+      "INTRO.STK"
+    ],
+    "engine": "scummvm",
+    "dos": "GO.BAT",
+    "launch": [
+      {
+        "args": [
+          "--path={game}",
+          "--auto-detect"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "eob1",
+    "title": "Eye of the Beholder",
+    "slug": "Eye of the Beholder",
+    "detect": [
+      "EOB.EXE"
+    ],
+    "engine": "scummvm",
+    "dos": "START.BAT",
+    "launch": [
+      {
+        "args": [
+          "--path={game}",
+          "--auto-detect"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "eob2",
+    "title": "Eye of the Beholder II",
+    "slug": "Eye of the Beholder 2",
+    "detect": [
+      "START.EXE",
+      "AZURE.PAL"
+    ],
+    "engine": "scummvm",
+    "dos": "START.EXE",
+    "launch": [
+      {
+        "args": [
+          "--path={game}",
+          "--auto-detect"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "eob3",
+    "title": "Eye of the Beholder III",
+    "slug": "Eye of the Beholder 3",
+    "detect": [
+      "AESOP.EXE",
+      "EYE.RES"
+    ],
+    "engine": "thirdeye",
+    "dos": "EYE.BAT",
+    "pick": true,
+    "launch": [
+      {
+        "cwd": "{game}"
+      }
+    ]
+  },
+  {
+    "id": "dune2",
+    "title": "Dune II",
+    "slug": "Dune II",
+    "detect": [
+      "DUNE2.EXE",
+      "DUNE.PAK"
+    ],
+    "engine": "dunedynasty",
+    "dos": "DUNE2.EXE",
+    "data_dir": {
+      "macos": "{engine}/Contents/Resources/data",
+      "default": "{engine}/data"
+    },
+    "ready": [
+      "{data}/DUNE.PAK"
+    ],
+    "setup": [
+      {
+        "copy_match": "\\.pak$",
+        "from": "{game}",
+        "to": "{data}"
+      },
+      {
+        "sign": true,
+        "platform": "macos"
+      }
+    ],
+    "launch": [
+      {
+        "cwd": {
+          "macos": "{engine}/Contents/MacOS",
+          "default": "{engine}"
+        }
+      }
+    ]
+  },
+  {
+    "id": "cnc",
+    "title": "Command & Conquer",
+    "slug": "Command and Conquer",
+    "detect": [
+      "CONQUER.MIX"
+    ],
+    "engine": "vanillatd",
+    "dos": "C&C.EXE",
+    "data_dir": {
+      "macos": "{home}/Library/Application Support/Vanilla-Conquer/vanillatd",
+      "default": "{engine}"
+    },
+    "ready": [
+      "{data}/CONQUER.MIX"
+    ],
+    "setup": [
+      {
+        "copy_match": "(\\.mix|^conquer\\.ini)$",
+        "from": "{game}",
+        "to": "{data}"
+      }
+    ],
+    "launch": [
+      {
+        "label": "GDI",
+        "when_file": "GENERAL.GDI",
+        "pre": [
+          {
+            "copy_file": "{file:GENERAL.GDI}",
+            "to": "{data}/GENERAL.MIX"
+          }
+        ]
+      },
+      {
+        "label": "NOD",
+        "when_file": "GENERAL.NOD",
+        "pre": [
+          {
+            "copy_file": "{file:GENERAL.NOD}",
+            "to": "{data}/GENERAL.MIX"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ttd",
+    "title": "Transport Tycoon Deluxe",
+    "slug": "Transport Tycoon Deluxe",
+    "detect": [
+      "TRG1.GRF"
+    ],
+    "engine": "openttd",
+    "dos": "TYCOON.EXE",
+    "data_dir": {
+      "macos": "{engine}/Contents/Resources/baseset",
+      "default": "{engine}/openttd-15.3-windows-win64/baseset"
+    },
+    "ready": [
+      "{data}/TRG1.GRF"
+    ],
+    "setup": [
+      {
+        "copy_match": "^(trg[1chit]\\.grf|sample\\.cat|gm\\.cat)$",
+        "from": "{game}",
+        "to": "{data}"
+      },
+      {
+        "sign": true,
+        "platform": "macos"
+      }
+    ],
+    "launch": [
+      {
+        "args": [
+          "-I",
+          "original_dos",
+          "-S",
+          "original_dos",
+          "-M",
+          "original_dos"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ufo",
+    "title": "UFO: Enemy Unknown",
+    "slug": "UFO Enemy Unknown",
+    "detect": [
+      "GEODATA",
+      "UFOGRAPH"
+    ],
+    "engine": "openxcom",
+    "dos": "UFO.BAT",
+    "data_dir": {
+      "macos": "{home}/Library/Application Support/OpenXcom/UFO",
+      "default": "{engine}/UFO"
+    },
+    "ready": [
+      "{data}/GEODATA"
+    ],
+    "setup": [
+      {
+        "copy_dirs": [
+          "GEODATA",
+          "GEOGRAPH",
+          "MAPS",
+          "ROUTES",
+          "SOUND",
+          "TERRAIN",
+          "UFOGRAPH",
+          "UFOINTRO",
+          "UNITS"
+        ],
+        "from": "{game}",
+        "to": "{data}"
+      }
+    ]
+  },
+  {
+    "id": "s2",
+    "title": "The Settlers II",
+    "slug": "Settlers 2 Gold",
+    "detect": [
+      "S2.EXE",
+      "DATA",
+      "GFX"
+    ],
+    "engine": "rttr",
+    "dos": "S2.EXE",
+    "data_dir": {
+      "macos": "{home}/Library/Application Support/Return To The Roots",
+      "default": "{engine}"
+    },
+    "ready": [
+      "{data}/GFX"
+    ],
+    "setup": [
+      {
+        "copy_dirs": [
+          "DATA",
+          "GFX"
+        ],
+        "from": "{game}",
+        "to": "{data}"
+      }
+    ]
+  },
+  {
+    "id": "synd",
+    "title": "Syndicate",
+    "slug": "Syndicate",
+    "detect": [
+      "MAIN.EXE",
+      "DATA"
+    ],
+    "engine": "freesynd",
+    "dos": "SYND.BAT"
+  },
+  {
+    "id": "pop1",
+    "title": "Prince of Persia",
+    "slug": "Prince of Persia",
+    "detect": [
+      "PRINCE.EXE",
+      "KID.DAT"
+    ],
+    "engine": "sdlpop",
+    "dos": "PRINCE.EXE",
+    "launch": [
+      {
+        "args": [
+          "full"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "omf",
+    "title": "One Must Fall 2097",
+    "slug": "One Must Fall 2097",
+    "detect": [
+      "OMF.EXE"
+    ],
+    "engine": "openomf",
+    "dos": "OMF.EXE"
+  },
+  {
+    "id": "stunts",
+    "title": "Stunts",
+    "slug": "Stunts",
+    "detect": [
+      "STUNTS.COM"
+    ],
+    "engine": "stuntshd",
+    "dos": "STUNTS.COM",
+    "pick": true
+  },
+  {
+    "id": "pizza",
+    "title": "Pizza Tycoon",
+    "slug": "Pizza Tycoon",
+    "detect": [
+      "PT.EXE"
+    ],
+    "engine": "pizzalegacy",
+    "dos": "PIZZA.BAT",
+    "pick": true
+  },
+  {
+    "id": "cf1",
+    "title": "Cannon Fodder",
+    "slug": "Cannon Fodder",
+    "detect": [
+      "CF_ENG.EXE",
+      "CF_ENG.DAT"
+    ],
+    "engine": "openfodder",
+    "dos": "CANNON.BAT",
+    "data_dir": {
+      "macos": "{home}/Library/Application Support/OpenFodder/Data/Dos_CD",
+      "default": "{engine}/Data/Dos_CD"
+    },
+    "ready": [
+      "{data}/CF_ENG.DAT"
+    ],
+    "warn": "Floppy release: OpenFodder expects the CD version and may not recognise it.",
+    "setup": [
+      {
+        "copy_match": "^cf_eng\\.dat$",
+        "from": "{game}",
+        "to": "{data}"
+      }
+    ]
+  },
+  {
+    "id": "cf2",
+    "title": "Cannon Fodder 2",
+    "slug": "Cannon Fodder 2",
+    "detect": [
+      "CANNON.EXE",
+      "CF_ENG.DAT"
+    ],
+    "engine": "openfodder",
+    "dos": "CANNON.EXE",
+    "data_dir": {
+      "macos": "{home}/Library/Application Support/OpenFodder/Data/Dos2_CD",
+      "default": "{engine}/Data/Dos2_CD"
+    },
+    "ready": [
+      "{data}/CF_ENG.DAT"
+    ],
+    "warn": "Floppy release: OpenFodder expects the CD version and may not recognise it.",
+    "setup": [
+      {
+        "copy_match": "^cf_eng\\.dat$",
+        "from": "{game}",
+        "to": "{data}"
+      }
+    ]
+  },
+  {
+    "id": "tomb",
+    "title": "Tomb Raider",
+    "slug": "Tomb Raider",
+    "detect": [
+      "TOMB.EXE",
+      "DATA"
+    ],
+    "engine": "trx",
+    "dos": "TOMB.EXE",
+    "data_dir": {
+      "macos": "{engine}/Contents/Resources",
+      "default": "{engine}"
+    },
+    "ready": [
+      "{data}/DATA"
+    ],
+    "setup": [
+      {
+        "copy_dirs": [
+          "DATA",
+          "FMV"
+        ],
+        "from": "{game}",
+        "to": "{data}"
+      },
+      {
+        "sign": true,
+        "platform": "macos"
+      }
+    ]
+  },
+  {
+    "id": "ffe",
+    "title": "Frontier: First Encounters",
+    "slug": "Frontier First Encounters",
+    "detect": [
+      "FIRSTENC.EXE"
+    ],
+    "engine": "ffers",
+    "dos": "FIRSTENC.EXE",
+    "pick": true
+  },
+  {
+    "id": "suli",
+    "title": "Revenge on School",
+    "slug": "Revenge on School",
+    "detect": [
+      "SULI.EXE"
+    ],
+    "engine": "suli",
+    "dos": "SULI.EXE",
+    "launch": [
+      {
+        "cwd": "{game}"
+      }
+    ]
+  },
+  {
+    "id": "csoves",
+    "title": "Szakadt Csöves",
+    "slug": "Szakadt Csoves",
+    "detect": [
+      "CSOVES.EXE"
+    ],
+    "engine": "csoves",
+    "dos": "CSOVES.EXE",
+    "launch": [
+      {
+        "cwd": "{game}"
+      }
+    ]
+  },
+  {
+    "id": "ugh",
+    "title": "Ugh!",
+    "slug": "Ugh",
+    "detect": [
+      "UGH.EXE"
+    ],
+    "engine": "pterodrive",
+    "dos": "UGH.EXE",
+    "pklite": "UGH.EXE",
+    "launch": [
+      {
+        "args": [
+          "--exe",
+          "{file:UGH.EXE}"
+        ],
+        "cwd": "{game}"
+      }
+    ]
+  },
+  {
+    "id": "carma",
+    "title": "Carmageddon",
+    "slug": "Carmageddon",
+    "detect": [
+      "DATA",
+      "CARMA95.EXE"
+    ],
+    "engine": "dethrace",
+    "options": [
+      {
+        "id": "hires",
+        "type": "bool",
+        "label": "Hi-res (640x480)",
+        "default": true,
+        "args": [
+          "-hires"
+        ]
+      },
+      {
+        "id": "controls",
+        "type": "choice",
+        "label": "Keys",
+        "default": "arrows",
+        "choices": [
+          {
+            "value": "arrows",
+            "label": "Arrow keys",
+            "hint": "Up accelerates, down brakes, left/right steer.",
+            "pre": [
+              {
+                "patch_lines": {
+                  "dir": "{game}/DATA",
+                  "files": [
+                    "KEYMAP_0.TXT",
+                    "KEYMAP_1.TXT",
+                    "KEYMAP_2.TXT",
+                    "KEYMAP_3.TXT",
+                    "KEYMAP.TXT"
+                  ],
+                  "set": {
+                    "46": "70",
+                    "47": "71",
+                    "48": "72",
+                    "49": "73"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "value": "wasd",
+            "label": "WASD",
+            "hint": "W accelerates, S brakes, A/D steer. Sound toggle moves to N, look forward to G.",
+            "pre": [
+              {
+                "patch_lines": {
+                  "dir": "{game}/DATA",
+                  "files": [
+                    "KEYMAP_0.TXT",
+                    "KEYMAP_1.TXT",
+                    "KEYMAP_2.TXT",
+                    "KEYMAP_3.TXT",
+                    "KEYMAP.TXT"
+                  ],
+                  "set": {
+                    "46": "21",
+                    "47": "24",
+                    "48": "43",
+                    "49": "39",
+                    "36": "34",
+                    "51": "27"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "value": "numpad",
+            "label": "Numpad (original)",
+            "hint": "Keypad 8/2 accelerate/brake, 4/6 steer.",
+            "pre": [
+              {
+                "patch_lines": {
+                  "dir": "{game}/DATA",
+                  "files": [
+                    "KEYMAP_0.TXT",
+                    "KEYMAP_1.TXT",
+                    "KEYMAP_2.TXT",
+                    "KEYMAP_3.TXT",
+                    "KEYMAP.TXT"
+                  ],
+                  "set": {}
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "launch": [
+      {
+        "args": [
+          "--dir",
+          "{game}"
+        ]
+      }
+    ],
+    "alts": [
+      {
+        "engine": "dethrace_ws",
+        "warn": "Widescreen fork by TRPB, made with AI help and not part of dethrace itself. Uses the OpenGL (3dfx) mode; its settings are in dethrace.ini next to it.",
+        "options": [
+          {
+            "id": "resolution",
+            "type": "choice",
+            "label": "Resolution",
+            "default": "screen",
+            "choices": [
+              {
+                "value": "screen",
+                "label": "This screen ({screen_width}x{screen_height})",
+                "pre": [
+                  {
+                    "write_ini": {
+                      "file": {
+                        "macos": "{engines}/Deth Race Widescreen Data/dethrace.ini",
+                        "default": "{engine}/dethrace-v0.10.1-slop-k-windows-x64/dethrace.ini"
+                      },
+                      "set": {
+                        "Slop": {
+                          "Width": "{screen_width}",
+                          "Height": "{screen_height}"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "value": "3440x1440",
+                "label": "3440x1440 (21:9)",
+                "pre": [
+                  {
+                    "write_ini": {
+                      "file": {
+                        "macos": "{engines}/Deth Race Widescreen Data/dethrace.ini",
+                        "default": "{engine}/dethrace-v0.10.1-slop-k-windows-x64/dethrace.ini"
+                      },
+                      "set": {
+                        "Slop": {
+                          "Width": "3440",
+                          "Height": "1440"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "value": "2560x1080",
+                "label": "2560x1080 (21:9)",
+                "pre": [
+                  {
+                    "write_ini": {
+                      "file": {
+                        "macos": "{engines}/Deth Race Widescreen Data/dethrace.ini",
+                        "default": "{engine}/dethrace-v0.10.1-slop-k-windows-x64/dethrace.ini"
+                      },
+                      "set": {
+                        "Slop": {
+                          "Width": "2560",
+                          "Height": "1080"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "value": "5120x2160",
+                "label": "5120x2160 (21:9)",
+                "pre": [
+                  {
+                    "write_ini": {
+                      "file": {
+                        "macos": "{engines}/Deth Race Widescreen Data/dethrace.ini",
+                        "default": "{engine}/dethrace-v0.10.1-slop-k-windows-x64/dethrace.ini"
+                      },
+                      "set": {
+                        "Slop": {
+                          "Width": "5120",
+                          "Height": "2160"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "value": "1920x1080",
+                "label": "1920x1080 (16:9)",
+                "pre": [
+                  {
+                    "write_ini": {
+                      "file": {
+                        "macos": "{engines}/Deth Race Widescreen Data/dethrace.ini",
+                        "default": "{engine}/dethrace-v0.10.1-slop-k-windows-x64/dethrace.ini"
+                      },
+                      "set": {
+                        "Slop": {
+                          "Width": "1920",
+                          "Height": "1080"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "value": "2560x1440",
+                "label": "2560x1440 (16:9)",
+                "pre": [
+                  {
+                    "write_ini": {
+                      "file": {
+                        "macos": "{engines}/Deth Race Widescreen Data/dethrace.ini",
+                        "default": "{engine}/dethrace-v0.10.1-slop-k-windows-x64/dethrace.ini"
+                      },
+                      "set": {
+                        "Slop": {
+                          "Width": "2560",
+                          "Height": "1440"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "value": "3840x2160",
+                "label": "3840x2160 (16:9)",
+                "pre": [
+                  {
+                    "write_ini": {
+                      "file": {
+                        "macos": "{engines}/Deth Race Widescreen Data/dethrace.ini",
+                        "default": "{engine}/dethrace-v0.10.1-slop-k-windows-x64/dethrace.ini"
+                      },
+                      "set": {
+                        "Slop": {
+                          "Width": "3840",
+                          "Height": "2160"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "value": "2560x1600",
+                "label": "2560x1600 (16:10)",
+                "pre": [
+                  {
+                    "write_ini": {
+                      "file": {
+                        "macos": "{engines}/Deth Race Widescreen Data/dethrace.ini",
+                        "default": "{engine}/dethrace-v0.10.1-slop-k-windows-x64/dethrace.ini"
+                      },
+                      "set": {
+                        "Slop": {
+                          "Width": "2560",
+                          "Height": "1600"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "value": "640x480",
+                "label": "640x480 (4:3, original)",
+                "pre": [
+                  {
+                    "write_ini": {
+                      "file": {
+                        "macos": "{engines}/Deth Race Widescreen Data/dethrace.ini",
+                        "default": "{engine}/dethrace-v0.10.1-slop-k-windows-x64/dethrace.ini"
+                      },
+                      "set": {
+                        "Slop": {
+                          "Width": "640",
+                          "Height": "480"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "fullscreen",
+            "type": "bool",
+            "label": "Full screen",
+            "default": true,
+            "args": [
+              "--full-screen"
+            ]
+          },
+          {
+            "id": "controls",
+            "type": "choice",
+            "label": "Keys",
+            "default": "arrows",
+            "choices": [
+              {
+                "value": "arrows",
+                "label": "Arrow keys",
+                "hint": "Up accelerates, down brakes, left/right steer.",
+                "pre": [
+                  {
+                    "patch_lines": {
+                      "dir": "{game}/DATA",
+                      "files": [
+                        "KEYMAP_0.TXT",
+                        "KEYMAP_1.TXT",
+                        "KEYMAP_2.TXT",
+                        "KEYMAP_3.TXT",
+                        "KEYMAP.TXT"
+                      ],
+                      "set": {
+                        "46": "70",
+                        "47": "71",
+                        "48": "72",
+                        "49": "73"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "value": "wasd",
+                "label": "WASD",
+                "hint": "W accelerates, S brakes, A/D steer. Sound toggle moves to N, look forward to G.",
+                "pre": [
+                  {
+                    "patch_lines": {
+                      "dir": "{game}/DATA",
+                      "files": [
+                        "KEYMAP_0.TXT",
+                        "KEYMAP_1.TXT",
+                        "KEYMAP_2.TXT",
+                        "KEYMAP_3.TXT",
+                        "KEYMAP.TXT"
+                      ],
+                      "set": {
+                        "46": "21",
+                        "47": "24",
+                        "48": "43",
+                        "49": "39",
+                        "36": "34",
+                        "51": "27"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "value": "numpad",
+                "label": "Numpad (original)",
+                "hint": "Keypad 8/2 accelerate/brake, 4/6 steer.",
+                "pre": [
+                  {
+                    "patch_lines": {
+                      "dir": "{game}/DATA",
+                      "files": [
+                        "KEYMAP_0.TXT",
+                        "KEYMAP_1.TXT",
+                        "KEYMAP_2.TXT",
+                        "KEYMAP_3.TXT",
+                        "KEYMAP.TXT"
+                      ],
+                      "set": {}
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "launch": [
+          {
+            "args": [
+              "--dir",
+              "{game}",
+              "--opengl"
+            ],
+            "cwd": {
+              "macos": "{engines}/Deth Race Widescreen Data",
+              "default": "{engine}/dethrace-v0.10.1-slop-k-windows-x64"
+            },
+            "pre": [
+              {
+                "write_ini": {
+                  "file": {
+                    "macos": "{engines}/Deth Race Widescreen Data/dethrace.ini",
+                    "default": "{engine}/dethrace-v0.10.1-slop-k-windows-x64/dethrace.ini"
+                  },
+                  "set": {
+                    "Slop": {
+                      "Msaa": "4"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "engine": "dethrace_wide",
+        "warn": "Widescreen build of dethrace by mormitech, in software rendering mode (no OpenGL). Not part of dethrace itself; its widened cockpit pictures are from TRPB's dethrace-slop-pack (AI-generated art, GPL-3).",
+        "options": [
+          {
+            "id": "resolution",
+            "type": "choice",
+            "label": "Resolution",
+            "default": "screen",
+            "choices": [
+              {
+                "value": "screen",
+                "label": "This screen ({screen_width}x{screen_height})",
+                "args": [
+                  "--width={screen_width}",
+                  "--height={screen_height}"
+                ]
+              },
+              {
+                "value": "3440x1440",
+                "label": "3440x1440 (21:9)",
+                "args": [
+                  "--width=3440",
+                  "--height=1440"
+                ]
+              },
+              {
+                "value": "2560x1080",
+                "label": "2560x1080 (21:9)",
+                "args": [
+                  "--width=2560",
+                  "--height=1080"
+                ]
+              },
+              {
+                "value": "5120x2160",
+                "label": "5120x2160 (21:9)",
+                "args": [
+                  "--width=5120",
+                  "--height=2160"
+                ]
+              },
+              {
+                "value": "1920x1080",
+                "label": "1920x1080 (16:9)",
+                "args": [
+                  "--width=1920",
+                  "--height=1080"
+                ]
+              },
+              {
+                "value": "2560x1440",
+                "label": "2560x1440 (16:9)",
+                "args": [
+                  "--width=2560",
+                  "--height=1440"
+                ]
+              },
+              {
+                "value": "3840x2160",
+                "label": "3840x2160 (16:9)",
+                "args": [
+                  "--width=3840",
+                  "--height=2160"
+                ]
+              },
+              {
+                "value": "2560x1600",
+                "label": "2560x1600 (16:10)",
+                "args": [
+                  "--width=2560",
+                  "--height=1600"
+                ]
+              },
+              {
+                "value": "640x480",
+                "label": "640x480 (4:3, original)",
+                "args": [
+                  "--width=640",
+                  "--height=480"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "detail",
+            "type": "choice",
+            "label": "Picture detail",
+            "default": "hires",
+            "choices": [
+              {
+                "value": "hires",
+                "label": "High (640x480 art, 21:9 cockpit)",
+                "args": [
+                  "-hires"
+                ]
+              },
+              {
+                "value": "low",
+                "label": "Low (320x200, the original DOS look)",
+                "args": [
+                  "--lowres"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "fullscreen",
+            "type": "bool",
+            "label": "Full screen",
+            "default": true,
+            "args": [
+              "--full-screen"
+            ]
+          },
+          {
+            "id": "controls",
+            "type": "choice",
+            "label": "Keys",
+            "default": "arrows",
+            "choices": [
+              {
+                "value": "arrows",
+                "label": "Arrow keys",
+                "hint": "Up accelerates, down brakes, left/right steer.",
+                "pre": [
+                  {
+                    "patch_lines": {
+                      "dir": "{game}/DATA",
+                      "files": [
+                        "KEYMAP_0.TXT",
+                        "KEYMAP_1.TXT",
+                        "KEYMAP_2.TXT",
+                        "KEYMAP_3.TXT",
+                        "KEYMAP.TXT"
+                      ],
+                      "set": {
+                        "46": "70",
+                        "47": "71",
+                        "48": "72",
+                        "49": "73"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "value": "wasd",
+                "label": "WASD",
+                "hint": "W accelerates, S brakes, A/D steer. Sound toggle moves to N, look forward to G.",
+                "pre": [
+                  {
+                    "patch_lines": {
+                      "dir": "{game}/DATA",
+                      "files": [
+                        "KEYMAP_0.TXT",
+                        "KEYMAP_1.TXT",
+                        "KEYMAP_2.TXT",
+                        "KEYMAP_3.TXT",
+                        "KEYMAP.TXT"
+                      ],
+                      "set": {
+                        "46": "21",
+                        "47": "24",
+                        "48": "43",
+                        "49": "39",
+                        "36": "34",
+                        "51": "27"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "value": "numpad",
+                "label": "Numpad (original)",
+                "hint": "Keypad 8/2 accelerate/brake, 4/6 steer.",
+                "pre": [
+                  {
+                    "patch_lines": {
+                      "dir": "{game}/DATA",
+                      "files": [
+                        "KEYMAP_0.TXT",
+                        "KEYMAP_1.TXT",
+                        "KEYMAP_2.TXT",
+                        "KEYMAP_3.TXT",
+                        "KEYMAP.TXT"
+                      ],
+                      "set": {}
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "launch": [
+          {
+            "args": [
+              "--dir",
+              "{game}"
+            ]
+          }
+        ],
+        "ready": [
+          "{game}/DATA/11X48X8/PIXELMAP/CKPT80F.PIX"
+        ],
+        "setup": [
+          {
+            "copy_dirs": [
+              "11X48X8"
+            ],
+            "from": "{engines}/Deth Race Wide Data/DATA",
+            "to": "{game}/DATA"
+          },
+          {
+            "copy_file": "{engines}/Deth Race Wide Data/DATA/COCKPIT.TXT",
+            "to": "{game}/DATA/COCKPIT.TXT"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "set1",
+    "title": "The Settlers",
+    "slug": "Settlers",
+    "detect": [
+      "SERF.EXE"
+    ],
+    "engine": "freeserf",
+    "dos": "SERF.EXE",
+    "copy": [
+      {
+        "copy_match": "^spa.\\.pa$",
+        "from": "{source}",
+        "to": "{game}"
+      }
+    ],
+    "launch": [
+      {
+        "cwd": "{game}"
+      }
+    ]
+  },
+  {
+    "id": "hquest",
+    "title": "HeroQuest",
+    "detect": [
+      "QUEST.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "HERO.EXE"
+  },
+  {
+    "id": "tim",
+    "title": "The Incredible Machine",
+    "detect": [
+      "TIM.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "TIM.EXE"
+  },
+  {
+    "id": "tim2",
+    "title": "The Incredible Machine 2",
+    "detect": [
+      "TIM2.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "TIM2.EXE"
+  },
+  {
+    "id": "mk1",
+    "title": "Mortal Kombat",
+    "detect": [
+      "MK.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "MK.EXE"
+  },
+  {
+    "id": "dderby",
+    "title": "Destruction Derby",
+    "detect": [
+      "DD.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "-START.BAT"
+  },
+  {
+    "id": "dderby2",
+    "title": "Destruction Derby 2 (Windows 95 game)",
+    "detect": [
+      "DD2.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "DD2.EXE"
+  },
+  {
+    "id": "rally",
+    "title": "Network Q RAC Rally Championship",
+    "detect": [
+      "RAL.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "RALLY.BAT"
+  },
+  {
+    "id": "speed",
+    "title": "Speed Haste",
+    "detect": [
+      "SPEED.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "SPEED.EXE"
+  },
+  {
+    "id": "dino",
+    "title": "DinoPark Tycoon",
+    "detect": [
+      "DINOPARK.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "DINOPARK.EXE"
+  },
+  {
+    "id": "dog",
+    "title": "Dogfight",
+    "detect": [
+      "DOG.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "DOG.EXE"
+  },
+  {
+    "id": "zorro",
+    "title": "Zorro",
+    "detect": [
+      "ZORRO.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "ZORRO.EXE"
+  },
+  {
+    "id": "elitep",
+    "title": "Elite Plus",
+    "detect": [
+      "ELITE.EXE",
+      "ELITE.GRF"
+    ],
+    "engine": "dosbox",
+    "dos": "ELITE.EXE"
+  },
+  {
+    "id": "splay",
+    "title": "SplayMaster",
+    "detect": [
+      "SPLAY.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "SPLAY.EXE"
+  },
+  {
+    "id": "xonix",
+    "title": "Xonix",
+    "detect": [
+      "XONIX.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "XONIX.EXE"
+  },
+  {
+    "id": "bomb",
+    "title": "Tank Wars",
+    "detect": [
+      "BOMB.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "BOMB.EXE"
+  },
+  {
+    "id": "scorch",
+    "title": "Scorched Earth",
+    "detect": [
+      "SCORCH.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "SCORCH.EXE"
+  },
+  {
+    "id": "worms",
+    "title": "Worms",
+    "detect": [
+      "WORMS.CFG"
+    ],
+    "engine": "dosbox",
+    "dos": "#START.BAT"
+  },
+  {
+    "id": "worms1",
+    "title": "Worms",
+    "detect": [
+      "NETWORM.BAT"
+    ],
+    "engine": "dosbox",
+    "dos": "GO.BAT"
+  },
+  {
+    "id": "pop4d",
+    "title": "4D Prince of Persia",
+    "detect": [
+      "4D_PRIN.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "4D_PRIN.EXE"
+  },
+  {
+    "id": "hioctane",
+    "title": "Hi-Octane",
+    "detect": [
+      "HIOCTANE.BAT"
+    ],
+    "engine": "dosbox",
+    "dos": "HIOCTANE.BAT"
+  },
+  {
+    "id": "zed",
+    "title": "Z",
+    "detect": [
+      "Z.BAT"
+    ],
+    "engine": "dosbox",
+    "dos": "Z.BAT"
+  },
+  {
+    "id": "war1",
+    "title": "Warcraft: Orcs & Humans",
+    "detect": [
+      "WAR.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "WAR.EXE"
+  },
+  {
+    "id": "war2",
+    "title": "Warlords II",
+    "detect": [
+      "WARLORD2.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "WAR2.BAT"
+  },
+  {
+    "id": "civ",
+    "title": "Civilization",
+    "detect": [
+      "CIV.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "CIV.EXE"
+  },
+  {
+    "id": "dune",
+    "title": "Dune (1992)",
+    "detect": [
+      "DUNEPRG.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "DUNE.BAT"
+  },
+  {
+    "id": "lemm",
+    "title": "Lemmings",
+    "detect": [
+      "VGALEMMI.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "VGALEMMI.EXE"
+  },
+  {
+    "id": "sr",
+    "title": "Street Rod",
+    "detect": [
+      "SR.EXE"
+    ],
+    "engine": "dosbox",
+    "dos": "SR.EXE"
+  },
+  {
+    "id": "ms",
+    "title": "Moonstone",
+    "detect": [
+      "MS.EXE",
+      "DISKA"
+    ],
+    "engine": "dosbox",
+    "dos": "MS.EXE"
+  }
+]

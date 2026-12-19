@@ -1,0 +1,444 @@
+{
+  "uzdoom": {
+    "name": "UZDoom 5.0.3",
+    "page": "https://github.com/UZDoom/UZDoom",
+    "macos": {
+      "url": "https://github.com/UZDoom/UZDoom/releases/download/5.0.3/MacOS-UZDoom-Release-ARM64.dmg",
+      "kind": "dmg",
+      "find": "UZDoom.app",
+      "dest": "UZDoom.app",
+      "exe": "Contents/MacOS/uzdoom"
+    },
+    "windows": {
+      "url": "https://github.com/UZDoom/UZDoom/releases/download/5.0.3/Windows-UZDoom-Release-x86_64.zip",
+      "kind": "zip",
+      "exe": "uzdoom.exe"
+    }
+  },
+  "raze": {
+    "name": "Raze 1.11.0",
+    "page": "https://github.com/ZDoom/Raze",
+    "macos": {
+      "url": "https://github.com/ZDoom/Raze/releases/download/1.11.0/raze-macos-1.11.0.zip",
+      "kind": "zip",
+      "find": "Raze.app",
+      "dest": "Raze.app",
+      "exe": "Contents/MacOS/raze"
+    },
+    "windows": {
+      "url": "https://github.com/ZDoom/Raze/releases/download/1.11.0/Raze-1.11.0b-windows.zip",
+      "kind": "zip",
+      "exe": "raze.exe"
+    }
+  },
+  "d1x": {
+    "name": "DXX-Rebirth",
+    "page": "https://github.com/dxx-rebirth/dxx-rebirth",
+    "macos": {
+      "kind": "manual",
+      "dest": "D1X-Rebirth.app",
+      "exe": "Contents/MacOS/d1x-rebirth"
+    },
+    "windows": {
+      "kind": "manual",
+      "exe": "d1x-rebirth.exe"
+    }
+  },
+  "scummvm": {
+    "name": "ScummVM 2026.4.0",
+    "page": "https://www.scummvm.org",
+    "macos": {
+      "url": "https://downloads.scummvm.org/frs/scummvm/2026.4.0/scummvm-2026.4.0-macosx.dmg",
+      "kind": "dmg",
+      "find": "ScummVM.app",
+      "dest": "ScummVM.app",
+      "exe": "Contents/MacOS/scummvm"
+    },
+    "windows": {
+      "url": "https://downloads.scummvm.org/frs/scummvm/2026.4.0/scummvm-2026.4.0-win32-x86_64.zip",
+      "kind": "zip",
+      "exe": "scummvm-2026.4.0-win32-x86_64/scummvm.exe"
+    }
+  },
+  "dunedynasty": {
+    "name": "Dune Dynasty 1.6.4",
+    "page": "https://github.com/gameflorist/dunedynasty",
+    "macos": {
+      "url": "https://github.com/gameflorist/dunedynasty/releases/download/v1.6.4/dunedynasty-v1.6.4-macos-arm64.zip",
+      "kind": "zip",
+      "find": "Dune Dynasty.app",
+      "dest": "Dune Dynasty.app",
+      "exe": "Contents/MacOS/dunedynasty",
+      "post": [
+        "sign"
+      ]
+    },
+    "windows": {
+      "url": "https://github.com/gameflorist/dunedynasty/releases/download/v1.6.4/dunedynasty-v1.6.4-windows-x64.zip",
+      "kind": "zip",
+      "exe": "dunedynasty.exe"
+    }
+  },
+  "vanillatd": {
+    "name": "Vanilla Conquer",
+    "page": "https://github.com/TheAssemblyArmada/Vanilla-Conquer",
+    "macos": {
+      "url": "https://github.com/TheAssemblyArmada/Vanilla-Conquer/releases/download/latest/vanilla-conquer-release-macos-clang-universal2-9103a8e.zip",
+      "kind": "zip",
+      "find": "vanillatd.app",
+      "dest": "vanillatd.app",
+      "exe": "Contents/MacOS/vanillatd"
+    },
+    "windows": {
+      "url": "https://github.com/TheAssemblyArmada/Vanilla-Conquer/releases/download/latest/vanilla-conquer-release-win-msvc-x86_64-9103a8e.zip",
+      "kind": "zip",
+      "exe": "vanillatd.exe"
+    }
+  },
+  "openttd": {
+    "name": "OpenTTD 15.3",
+    "page": "https://www.openttd.org",
+    "macos": {
+      "url": "https://cdn.openttd.org/openttd-releases/15.3/openttd-15.3-macos-universal.zip",
+      "kind": "zip",
+      "find": "OpenTTD.app",
+      "dest": "OpenTTD.app",
+      "exe": "Contents/MacOS/openttd"
+    },
+    "windows": {
+      "url": "https://cdn.openttd.org/openttd-releases/15.3/openttd-15.3-windows-win64.zip",
+      "kind": "zip",
+      "exe": "openttd-15.3-windows-win64/openttd.exe"
+    }
+  },
+  "openxcom": {
+    "name": "OpenXcom (2026-06-05)",
+    "page": "https://openxcom.org",
+    "macos": {
+      "url": "https://openxcom.org/download/nightlies/openxcom_git_2026_06_05_2205_mac.zip",
+      "kind": "zip",
+      "find": "openxcom.app",
+      "dest": "openxcom.app",
+      "exe": "Contents/MacOS/openxcom",
+      "post": [
+        "sign"
+      ]
+    },
+    "windows": {
+      "url": "https://openxcom.org/download/nightlies/openxcom_git_2026_06_05_2205_win64.zip",
+      "kind": "zip",
+      "exe": "OpenXcom.exe"
+    }
+  },
+  "rttr": {
+    "name": "Return to the Roots 0.9.5",
+    "page": "https://www.siedler25.org",
+    "macos": {
+      "url": "https://github.com/MacSourcePorts/MSPBuildSystem/releases/download/s25client_0.9.5-20261201/s25client-0.9.5-20261201.dmg",
+      "kind": "dmg",
+      "find": "s25client.app",
+      "dest": "s25client.app",
+      "exe": "Contents/MacOS/s25client"
+    },
+    "windows": {
+      "kind": "manual",
+      "exe": "s25client.exe"
+    }
+  },
+  "freesynd": {
+    "name": "FreeSynd 0.958",
+    "page": "https://github.com/bni/freesynd",
+    "macos": {
+      "url": "https://github.com/bni/freesynd/releases/download/v0.958/FreeSynd-v0.958-macos.zip",
+      "kind": "zip",
+      "find": "FreeSynd.app",
+      "dest": "FreeSynd.app",
+      "exe": "Contents/MacOS/FreeSynd",
+      "post": [
+        "rpath"
+      ]
+    },
+    "windows": {
+      "url": "https://github.com/bni/freesynd/releases/download/v0.958/FreeSynd-v0.958-win64.zip",
+      "kind": "zip",
+      "exe": "FreeSynd/freesynd.exe"
+    }
+  },
+  "sdlpop": {
+    "name": "SDLPoP 1.24 RC",
+    "page": "https://github.com/NagyD/SDLPoP",
+    "macos": {
+      "url": "https://github.com/MacSourcePorts/MSPBuildSystem/releases/download/SDLPoP_1.24_RC-20261126/SDLPoP-1.24-RC-20261126.dmg",
+      "kind": "dmg",
+      "find": "SDLPoP.app",
+      "dest": "SDLPoP.app",
+      "exe": "Contents/MacOS/prince"
+    },
+    "windows": {
+      "kind": "manual",
+      "exe": "prince.exe"
+    }
+  },
+  "openomf": {
+    "name": "OpenOMF (nightly)",
+    "page": "https://github.com/omf2097/openomf",
+    "macos": {
+      "url": "https://github.com/omf2097/openomf/releases/download/latest/openomf_nightly_macos15_arm.zip",
+      "resolve": {
+        "api": "https://api.github.com/repos/omf2097/openomf/releases/tags/latest",
+        "pattern": "macos[^\"/]*arm\\.zip"
+      },
+      "kind": "zip",
+      "find": "OpenOMF.app",
+      "dest": "OpenOMF.app",
+      "exe": "Contents/MacOS/OpenOMF"
+    },
+    "windows": {
+      "url": "https://github.com/omf2097/openomf/releases/download/0.8.6/openomf_0.8.6_windows.zip",
+      "kind": "zip",
+      "exe": "openomf/openomf.exe"
+    }
+  },
+  "stuntshd": {
+    "name": "Stunts-HD 1.5.24",
+    "page": "https://github.com/mr-finster/stunts-hd",
+    "macos": {
+      "url": "https://github.com/mr-finster/stunts-hd/releases/download/v1.5.24/Stunts-HD-mac-universal.zip",
+      "kind": "zip",
+      "find": "Stunts HD.app",
+      "dest": "Stunts HD.app",
+      "exe": "Contents/MacOS/Stunts HD"
+    },
+    "windows": {
+      "url": "https://github.com/mr-finster/stunts-hd/releases/download/v1.5.24/Stunts-HD-win-x64.zip",
+      "kind": "zip",
+      "exe": "Stunts HD.exe"
+    }
+  },
+  "pizzalegacy": {
+    "name": "Pizza Legacy beta 3",
+    "page": "https://codeberg.org/cowomaly/pizzalegacy",
+    "macos": {
+      "url": "https://codeberg.org/cowomaly/pizzalegacy/releases/download/v1.0.0-beta.3/PizzaLegacy-1.0.0-beta.3-macOS-universal.zip",
+      "kind": "zip",
+      "find": "Pizza Legacy.app",
+      "dest": "Pizza Legacy.app",
+      "exe": "Contents/MacOS/Pizza Legacy"
+    },
+    "windows": {
+      "url": "https://codeberg.org/cowomaly/pizzalegacy/releases/download/v1.0.0-beta.3/PizzaLegacy_v1.0.0-beta.3_win64.zip",
+      "kind": "zip",
+      "exe": "PizzaLegacy_v1.0.0-beta.3_win64/Pizza Legacy.exe"
+    }
+  },
+  "openfodder": {
+    "name": "OpenFodder 2.0.0",
+    "page": "https://github.com/OpenFodder/openfodder",
+    "macos": {
+      "url": "https://github.com/MacSourcePorts/MSPBuildSystem/releases/download/openfodder_2.0.0-20261207/OpenFodder-2.0.0-20261207.dmg",
+      "kind": "dmg",
+      "find": "OpenFodder.app",
+      "dest": "OpenFodder.app",
+      "exe": "Contents/MacOS/openfodder"
+    },
+    "windows": {
+      "url": "https://github.com/OpenFodder/openfodder/releases/download/2.0.0/OpenFodder-Installer.exe",
+      "kind": "nsis",
+      "exe": "openfodder.exe"
+    }
+  },
+  "trx": {
+    "name": "TRX 1.12",
+    "page": "https://github.com/LostArtefacts/TRX",
+    "macos": {
+      "url": "https://github.com/LostArtefacts/TRX/releases/download/trx-1.12/TRX-1.12-Mac.dmg",
+      "kind": "dmg",
+      "find": "TRX.app",
+      "dest": "TRX.app",
+      "exe": "Contents/MacOS/TRX"
+    },
+    "windows": {
+      "url": "https://github.com/LostArtefacts/TRX/releases/download/trx-1.12/TRX-1.12-Windows.zip",
+      "kind": "zip",
+      "exe": "TRX.exe"
+    }
+  },
+  "thirdeye": {
+    "name": "ThirdEye 0.89",
+    "page": "https://github.com/psi29a/thirdeye",
+    "macos": {
+      "url": "https://github.com/psi29a/thirdeye/releases/download/thirdeye-0.89.0/Thirdeye-0.89.0.dmg",
+      "kind": "dmg",
+      "find": "thirdeye.app",
+      "dest": "thirdeye.app",
+      "exe": "Contents/MacOS/thirdeye-launcher"
+    },
+    "windows": {
+      "url": "https://github.com/psi29a/thirdeye/releases/download/thirdeye-0.89.0/Thirdeye-0.89.0-win64.exe",
+      "kind": "nsis",
+      "exe": "thirdeye-launcher.exe"
+    }
+  },
+  "ffers": {
+    "name": "ffers 0.9.30",
+    "page": "https://github.com/louisvarley/ffers",
+    "macos": {
+      "url": "https://github.com/louisvarley/ffers/releases/download/v0.9.30/ffers-v0.9.30-macOS.zip",
+      "kind": "zip",
+      "find": "ffers.app",
+      "dest": "ffers.app",
+      "exe": "Contents/MacOS/ffe-launcher"
+    },
+    "windows": {
+      "url": "https://github.com/louisvarley/ffers/releases/download/v0.9.30/ffers-v0.9.30-Windows-x64.zip",
+      "kind": "zip",
+      "exe": "ffers-v0.9.30-Windows-x64/ffe-launcher.exe"
+    }
+  },
+  "dethrace": {
+    "name": "dethrace 0.11.0",
+    "page": "https://github.com/dethrace-labs/dethrace",
+    "macos": {
+      "url": "https://github.com/dethrace-labs/dethrace/releases/download/v0.11.0/dethrace-v0.11.0-macos-arm64-x64.dmg",
+      "kind": "dmg",
+      "find": "Deth Race.app",
+      "dest": "Deth Race.app",
+      "exe": "Contents/MacOS/Deth Race",
+      "post": [
+        "sdl3"
+      ]
+    },
+    "windows": {
+      "url": "https://github.com/dethrace-labs/dethrace/releases/download/v0.11.0/dethrace-v0.11.0-windows-x64.zip",
+      "kind": "zip",
+      "exe": "dethrace-v0.11.0-windows-x64/dethrace.exe"
+    }
+  },
+  "dethrace_ws": {
+    "name": "dethrace widescreen (slop pack k)",
+    "page": "https://github.com/TRPB/dethrace-slop-pack",
+    "macos": {
+      "url": "https://github.com/TRPB/dethrace-slop-pack/releases/download/v0.10.1-slop-k/dethrace-v0.10.1-slop-k-macos-arm64-x64.dmg",
+      "kind": "dmg",
+      "find": "Deth Race.app",
+      "dest": "Deth Race Widescreen.app",
+      "exe": "Contents/MacOS/Deth Race",
+      "extra": [
+        {
+          "find": "DATA",
+          "dest": "Deth Race Widescreen Data/DATA"
+        }
+      ]
+    },
+    "windows": {
+      "url": "https://github.com/TRPB/dethrace-slop-pack/releases/download/v0.10.1-slop-k/dethrace-v0.10.1-slop-k-windows-x64.zip",
+      "kind": "zip",
+      "exe": "dethrace-v0.10.1-slop-k-windows-x64/dethrace.exe"
+    },
+    "linux": {
+      "kind": "manual"
+    }
+  },
+  "dethrace_wide": {
+    "name": "dethrace wide (software renderer)",
+    "page": "https://github.com/mormitech/dethrace-wide",
+    "macos": {
+      "kind": "manual"
+    },
+    "windows": {
+      "kind": "manual"
+    },
+    "linux": {
+      "kind": "manual"
+    }
+  },
+  "freeserf": {
+    "name": "Freeserf.net 2.2.12",
+    "page": "https://github.com/Pyrdacor/freeserf.net",
+    "macos": {
+      "url": "https://github.com/Pyrdacor/freeserf.net/releases/download/v2.2.12/Freeserf.dmg",
+      "kind": "dmg",
+      "find": "Freeserf.app",
+      "dest": "Freeserf.app",
+      "exe": "Contents/MacOS/FreeserfNet"
+    },
+    "windows": {
+      "url": "https://github.com/Pyrdacor/freeserf.net/releases/download/v2.2.12/Freeserf.net-Windows.zip",
+      "kind": "zip",
+      "exe": "FreeserfNet.exe"
+    }
+  },
+  "pterodrive": {
+    "name": "Pterodrive 0.1.1",
+    "page": "https://github.com/zdebel/Pterodrive",
+    "macos": {
+      "url": "https://github.com/zdebel/Pterodrive/releases/download/v0.1.1/Pterodrive-0.1.1-macos-arm64.zip",
+      "kind": "zip",
+      "find": "Pterodrive-0.1.1-macos-arm64",
+      "dest": "Pterodrive",
+      "exe": "Pterodrive"
+    },
+    "windows": {
+      "url": "https://github.com/zdebel/Pterodrive/releases/download/v0.1.1/Pterodrive-0.1.1-windows-x64.zip",
+      "kind": "zip",
+      "exe": "Pterodrive-0.1.1-windows-x64/Pterodrive.exe"
+    }
+  },
+  "suli": {
+    "name": "revenge-on-school-go 0.4",
+    "page": "https://github.com/mthqwork/revenge-on-school-go",
+    "macos": {
+      "url": "https://github.com/mthqwork/revenge-on-school-go/releases/download/v0.4/suli-mac-arm64",
+      "kind": "bin",
+      "dest": "bin/suli-mac-arm64"
+    },
+    "windows": {
+      "url": "https://github.com/mthqwork/revenge-on-school-go/releases/download/v0.4/suli-windows-amd64.exe",
+      "kind": "bin",
+      "exe": "suli.exe"
+    }
+  },
+  "csoves": {
+    "name": "szakadt-csoves-go 0.1",
+    "page": "https://github.com/mthqwork/szakadt-csoves-go",
+    "macos": {
+      "url": "https://github.com/mthqwork/szakadt-csoves-go/releases/download/v0.1/csoves-mac-arm64",
+      "kind": "bin",
+      "dest": "bin/csoves-mac-arm64"
+    },
+    "windows": {
+      "kind": "manual",
+      "exe": "csoves.exe"
+    }
+  },
+  "dosbox": {
+    "name": "DOSBox Staging 0.83.1",
+    "page": "https://www.dosbox-staging.org",
+    "macos": {
+      "url": "https://github.com/dosbox-staging/dosbox-staging/releases/download/v0.83.1/dosbox-staging-macOS-v0.83.1.dmg",
+      "kind": "dmg",
+      "find": "DOSBox Staging.app",
+      "dest": "DOSBox Staging.app",
+      "exe": "Contents/MacOS/dosbox"
+    },
+    "windows": {
+      "url": "https://github.com/dosbox-staging/dosbox-staging/releases/download/v0.83.1/dosbox-staging-windows-x64-v0.83.1.zip",
+      "kind": "zip",
+      "exe": "dosbox-staging-v0.83.1/dosbox.exe"
+    },
+    "system": {
+      "macos": [
+        "/Applications/DOSBox Staging.app/Contents/MacOS/dosbox",
+        "{home}/Applications/DOSBox Staging.app/Contents/MacOS/dosbox",
+        "dosbox-staging"
+      ],
+      "windows": [
+        "C:/Program Files/DOSBox Staging/dosbox.exe"
+      ],
+      "linux": [
+        "dosbox-staging",
+        "dosbox"
+      ]
+    }
+  }
+}

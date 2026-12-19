@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOS Library</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="titlebar" data-tauri-drag-region></div>
+<div id="page">
+<header data-tauri-drag-region>
+  <div data-tauri-drag-region>
+    <h1 data-tauri-drag-region>DOS <span data-tauri-drag-region>Library</span></h1>
+    <p class="sub" data-tauri-drag-region>Your DOS games, matched to open-source remakes and source ports that run them natively. Everything else plays in DOSBox. Your original folder is never changed.</p>
+  </div>
+</header>
+<main>
+  <div class="box">
+    <div class="bar">
+      <label for="dir">Games folder</label>
+      <select id="found" aria-label="Folders found on this computer" hidden></select>
+      <input id="dir" type="text" spellcheck="false" autocomplete="off" placeholder="Folder with one sub-folder per game">
+      <button id="browse" class="ghost">Browse…</button>
+      <button id="scan">Scan</button>
+    </div>
+    <p id="hint" class="hint" hidden></p>
+    <div class="stats" id="stats"></div>
+    <div class="filters" role="group" aria-label="Filter">
+      <button data-f="all" aria-pressed="true">All</button>
+      <button data-f="ready" aria-pressed="false">Ready</button>
+      <button data-f="remake" aria-pressed="false">Has remake</button>
+      <button data-f="dos" aria-pressed="false">DOSBox only</button>
+    </div>
+    <div class="list" id="list"><p class="mono big">Looking for your DOS games…</p></div>
+  </div>
+  <p class="foot">Engines go to <code id="engdir"></code>; game data is copied to <code id="gamedir"></code> for them. DOSBox runs the games from their own folders.</p>
+</main>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

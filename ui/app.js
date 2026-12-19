@@ -1,0 +1,184 @@
+'use strict';
+const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const st = { info: null, rows: [], filter: 'all', busy: {}, logs: {} };
+
+/* per-game choices, kept on this computer */
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
+/* the selected engine of a game: DOSBox, a remake, or another remake */
+const engineOf = r => r.engines.find(v => v.id === load('engine.' + r.key, null)) || r.engines.find(v => v.id === r.default_engine) || r.engines[0];
+function opts(r, v) {
+  const o = {};
+  for (const x of v.options) o[x.id] = x.default;
+  return Object.assign(o, load('opt.' + r.game_id + '.' + v.id, {}));
+}
+/* screen size in pixels, for engines that take a resolution */
+const screenSize = () => [Math.round(screen.width * devicePixelRatio), Math.round(screen.height * devicePixelRatio)];
+const fill = s => String(s).replace('{screen_width}', screenSize()[0]).replace('{screen_height}', screenSize()[1]);
+const speedOf = row => load('speed.' + (row.game_id || row.key), 'fast');
+const programOf = row => load('prog.' + row.key, row.dos);
+
+/* ---------- logs ---------- */
+listen('log', e => {
+  const { key, line } = e.payload;
+  st.logs[key] = ((st.logs[key] || '') + line.replace(/\r(?!\n)/g, '\n') + '\n').split('\n').slice(-80).join('\n');
+  const el = document.querySelector(`[data-log="${CSS.escape(key)}"]`);
+  if (el) { el.textContent = st.logs[key]; el.scrollTop = 1e9 } else paint();
+});
+
+/* ---------- actions ---------- */
+async function scan() {
+  const root = $('#dir').value.trim();
+  if (!root) return;
+  $('#list').innerHTML = '<p class="mono big">Scanning…</p>';
+  try { st.rows = await invoke('scan', { root }); paint() }
+  catch (e) { $('#list').innerHTML = `<p class="empty">${esc(e)}</p>` }
+}
+
+async function busy(key, fn) {
+  if (st.busy[key]) return;
+  st.busy[key] = true; paint();
+  try { await fn() } catch (e) { st.logs[key] = (st.logs[key] || '') + 'Failed: ' + e + '\n' }
+  st.busy[key] = false;
+  st.rows = await invoke('refresh');
+  paint();
+}
+
+const row = key => st.rows.find(r => r.key === key);
+const install = key => { const r = row(key); st.logs[key] = ''; return busy(key, () => invoke('install', { key, engine: engineOf(r).id })) };
+const play = (key, index) => {
+  const r = row(key), v = engineOf(r);
+  st.logs[key] = '';
+  return busy(key, () => invoke('play', { key, engine: v.id, index, options: opts(r, v), screen: screenSize() }));
+};
+const playDos = key => { const r = row(key); st.logs[key] = ''; return busy(key, () => invoke('play_dos', { key, program: programOf(r), speed: speedOf(r) })) };
+
+/* ---------- render ---------- */
+const LABEL = { play: 'Ready', install: 'Not installed', manual: 'Get it from the project page', bad: 'Data incomplete' };
+
+function actions(r) {
+  if (st.busy[r.key]) return '<button disabled class="spin">Working </button>';
+  const k = esc(r.key), v = engineOf(r);
+  if (!v) return '';
+  if (v.state === 'install') return `<button data-a="install" data-k="${k}">Install</button>`;
+  if (v.state === 'manual') return `<a class="btn ghost" data-url="${esc(v.page)}" href="#">Project page</a>`;
+  if (v.state !== 'play') return '';
+  if (v.dosbox) {
+    if (!r.executables.length) return '';
+    const progs = `<select data-prog="${k}" aria-label="Program to start in DOSBox">${r.executables.map(x => `<option${x === programOf(r) ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+    return `${progs}<button class="play" data-a="dos" data-k="${k}">Play</button>`;
+  }
+  return v.launches.map((l, i) => `<button class="play" data-a="play" data-i="${i}" data-k="${k}">${esc(l === 'Play' ? 'Play' : 'Play ' + l)}</button>`).join('');
+}
+
+function options(r) {
+  const v = engineOf(r);
+  if (!v || v.state !== 'play') return '';
+  if (v.dosbox) {
+    if (!r.executables.length) return '';
+    const s = speedOf(r);
+    return `<div class="opts"><label>Speed <select data-speed="${esc(r.key)}" aria-label="DOSBox speed">${st.info.speeds.map(([val, l]) => `<option value="${val}"${val === s ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label><span>Raise it if the game is laggy; lower it if it runs too fast.</span></div>`;
+  }
+  if (!v.options.length) return '';
+  const o = opts(r, v);
+  const parts = v.options.map(x => {
+    const at = `data-g="${esc(r.game_id)}" data-e="${esc(v.id)}" data-o="${esc(x.id)}"`;
+    if (x.type === 'bool') return `<label><input type="checkbox" ${at}${o[x.id] ? ' checked' : ''}> ${esc(x.label)}</label>`;
+    const cur = x.choices.find(c => c.value === o[x.id]) || x.choices[0];
+    return `<label>${esc(x.label)} <select ${at}>${x.choices.map(c => `<option value="${esc(c.value)}"${c === cur ? ' selected' : ''}>${esc(fill(c.label))}</option>`).join('')}</select></label>${cur.hint ? `<span>${esc(cur.hint)}</span>` : ''}`;
+  });
+  return `<div class="opts">${parts.join('')}</div>`;
+}
+
+function engineCell(r) {
+  const v = engineOf(r);
+  if (!v) return '';
+  const name = x => x.dosbox ? (r.game_id ? 'DOSBox' : 'DOSBox (unknown game)') : x.name;
+  if (r.engines.length < 2) return v.dosbox ? esc(name(v)) + (r.game_id ? ' <span class="f">(no remake yet)</span>' : '') : `<a data-url="${esc(v.page)}">${esc(v.name)}</a>`;
+  const sel = `<select class="engine" data-engine="${esc(r.key)}" aria-label="Engine">${r.engines.map(x => `<option value="${esc(x.id)}"${x === v ? ' selected' : ''}>${esc(name(x))}${x.state === 'play' ? '' : ' (not installed)'}</option>`).join('')}</select>`;
+  return `${sel} <a class="page" data-url="${esc(v.page)}" title="Project page">↗</a>`;
+}
+
+const remake = r => r.engines.some(v => !v.dosbox);
+
+function paint() {
+  const ready = r => engineOf(r)?.state === 'play';
+  const rows = st.rows.filter(r => st.filter === 'all' || (st.filter === 'ready' ? ready(r) : st.filter === 'remake' ? remake(r) : !remake(r)));
+  const n = f => st.rows.filter(f).length;
+  $('#stats').innerHTML = st.rows.length
+    ? `<span><b>${st.rows.length}</b> games</span><span><b>${n(remake)}</b> with a remake</span><span><b>${n(ready)}</b> ready to play</span>`
+    : '';
+  $('#list').innerHTML = rows.map(r => `<div class="row">
+      <div><div class="t">${esc(r.title)}</div><div class="f">${esc(r.folder)}${r.sub ? ' / ' + esc(r.sub) : ''}</div></div>
+      <div class="eng">${engineCell(r)}</div>
+      <div class="st ${engineOf(r)?.state || ''}">${engineOf(r) ? LABEL[engineOf(r).state] : ''}</div>
+      <div class="acts">${actions(r)}</div>
+      ${options(r)}
+      ${engineOf(r)?.notes.length ? `<div class="note">${engineOf(r).notes.map(esc).join(' ')}</div>` : ''}
+      ${st.logs[r.key] ? `<div class="log" data-log="${esc(r.key)}">${esc(st.logs[r.key])}</div>` : ''}
+    </div>`).join('') || (st.rows.length ? '<p class="empty">Nothing matches this filter.</p>' : '<p class="empty">No games in this folder. Pick the folder that has one sub-folder per game.</p>');
+}
+
+/* ---------- events ---------- */
+$('#scan').onclick = scan;
+$('#dir').onkeydown = e => { if (e.key === 'Enter') scan() };
+$('#found').onchange = e => { $('#dir').value = e.target.value; scan() };
+$('#browse').onclick = async () => {
+  const dir = await window.__TAURI__.dialog.open({ directory: true, title: 'Choose your DOS games folder', defaultPath: $('#dir').value || undefined });
+  if (dir) { $('#dir').value = dir; scan() }
+};
+document.body.addEventListener('click', e => {
+  const u = e.target.closest('[data-url]');
+  if (u) { e.preventDefault(); window.__TAURI__.opener.openUrl(u.dataset.url); return }
+  const f = e.target.closest('[data-f]');
+  if (f) {
+    st.filter = f.dataset.f;
+    document.querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', b === f));
+    paint(); return;
+  }
+  const b = e.target.closest('button[data-a]');
+  if (!b) return;
+  const k = b.dataset.k;
+  if (b.dataset.a === 'install') install(k);
+  else if (b.dataset.a === 'play') play(k, +b.dataset.i);
+  else if (b.dataset.a === 'dos') playDos(k);
+});
+document.body.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.engine) { save('engine.' + t.dataset.engine, t.value); paint(); return }
+  if (t.dataset.prog) { save('prog.' + t.dataset.prog, t.value); return }
+  if (t.dataset.speed) { const r = row(t.dataset.speed); save('speed.' + (r.game_id || r.key), t.value); return }
+  if (t.dataset.o) {
+    const k = 'opt.' + t.dataset.g + '.' + t.dataset.e, o = load(k, {});
+    o[t.dataset.o] = t.type === 'checkbox' ? t.checked : t.value;
+    save(k, o);
+    paint();
+  }
+});
+
+/* ---------- start ---------- */
+(async () => {
+  st.info = await invoke('info');
+  $('#engdir').textContent = st.info.engines_dir;
+  $('#gamedir').textContent = st.info.games_dir;
+  const found = await invoke('discover').catch(() => []);
+  if (found.length) {
+    $('#found').hidden = false;
+    $('#found').innerHTML = found.map(c => `<option value="${esc(c.path)}" title="${esc(c.source)}">${esc(c.path)} — ${c.known} known of ${c.folders}</option>`).join('');
+  }
+  const start = st.info.last_root || (found[0] && found[0].known > 0 ? found[0].path : '');
+  if (start) {
+    $('#dir').value = start;
+    if ($('#found').querySelector(`option[value="${CSS.escape(start)}"]`)) $('#found').value = start;
+    scan();
+  } else {
+    $('#hint').hidden = false;
+    $('#hint').textContent = `No DOS games folder found automatically. Choose one with Browse…: the folder with one sub-folder per game. ${st.info.remakes} games have a remake or source port.`;
+    $('#list').innerHTML = '';
+  }
+})();
