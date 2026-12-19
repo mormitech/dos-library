@@ -95,13 +95,24 @@ function options(r) {
   return `<div class="opts">${parts.join('')}</div>`;
 }
 
+const ICONS = {
+  dos: '<rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M6.5 9.5l3 2.5-3 2.5M12 15h5"/>',
+  car: '<path d="M3 15l1.6-5A2 2 0 016.5 8.6h11a2 2 0 011.9 1.4L21 15v3h-3M3 15v3h3M3 15h18"/><circle cx="7.5" cy="18" r="1.6"/><circle cx="16.5" cy="18" r="1.6"/>',
+  wide: '<path d="M5 14l1.2-3.4A1.6 1.6 0 017.7 9.5h8.6a1.6 1.6 0 011.5 1.1L19 14v2.5M5 14v2.5M5 14h14"/><circle cx="8" cy="17" r="1.3"/><circle cx="16" cy="17" r="1.3"/><path d="M2 5.5h4M2 5.5l1.5-1.5M2 5.5l1.5 1.5M22 5.5h-4M22 5.5l-1.5-1.5M22 5.5l-1.5 1.5"/>',
+  cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM4 7.5l8 4.5 8-4.5M12 12v9"/>',
+  home: '<path d="M3.5 11L12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5h4v5"/>',
+};
+const iconOf = x => x.dosbox ? 'dos' : x.id === 'dethrace' ? 'car' : x.id === 'dethrace_wide' ? 'wide' : /freeserf|settlers/i.test(x.id) ? 'home' : 'cube';
+const svg = k => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
+const STATE = { play: 'Installed', install: 'Install', manual: 'Project page', bad: 'Data incomplete' };
+
 function engineCell(r) {
   const v = engineOf(r);
   if (!v) return '';
   const name = x => x.dosbox ? (r.game_id ? 'DOSBox' : 'DOSBox (unknown game)') : x.name;
   if (r.engines.length < 2) return v.dosbox ? esc(name(v)) + (r.game_id ? ' <span class="f">(no remake yet)</span>' : '') : `<a data-url="${esc(v.page)}">${esc(v.name)}</a>`;
-  const sel = `<select class="engine" data-engine="${esc(r.key)}" aria-label="Engine">${r.engines.map(x => `<option value="${esc(x.id)}"${x === v ? ' selected' : ''}>${esc(name(x))}${x.state === 'play' ? '' : ' (not installed)'}</option>`).join('')}</select>`;
-  return `${sel} <a class="page" data-url="${esc(v.page)}" title="Project page">↗</a>`;
+  const btns = r.engines.map(x => `<button type="button" class="eb${x === v ? ' on' : ''}" data-engine-btn="${esc(r.key)}" data-id="${esc(x.id)}" aria-pressed="${x === v}"><span class="ico">${svg(iconOf(x))}</span><span class="en"><b>${esc(name(x))}</b><i class="${x.state}">${x === v ? 'Selected · ' : ''}${STATE[x.state] || ''}</i></span></button>`).join('');
+  return `<div class="ebs">${btns}</div> <a class="page" data-url="${esc(v.page)}" title="Project page">↗</a>`;
 }
 
 const remake = r => r.engines.some(v => !v.dosbox);
@@ -153,6 +164,8 @@ document.body.addEventListener('click', e => {
     document.querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', b === f));
     paint(); return;
   }
+  const eb = e.target.closest('[data-engine-btn]');
+  if (eb) { save('engine.' + eb.dataset.engineBtn, eb.dataset.id); paint(); return }
   const b = e.target.closest('button[data-a]');
   if (!b) return;
   const k = b.dataset.k;
