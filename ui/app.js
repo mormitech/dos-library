@@ -5,7 +5,7 @@ const { listen } = window.__TAURI__.event;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const st = { info: null, rows: [], filter: 'all', busy: {}, logs: {} };
+const st = { info: null, rows: [], filter: 'all', q: '', busy: {}, logs: {} };
 
 /* per-game choices, kept on this computer */
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
@@ -108,24 +108,36 @@ const remake = r => r.engines.some(v => !v.dosbox);
 
 function paint() {
   const ready = r => engineOf(r)?.state === 'play';
-  const rows = st.rows.filter(r => st.filter === 'all' || (st.filter === 'ready' ? ready(r) : st.filter === 'remake' ? remake(r) : !remake(r)));
+  const rows = st.rows.filter(r => (!st.q || r.title.toLowerCase().includes(st.q)) && (st.filter === 'all' || (st.filter === 'ready' ? ready(r) : st.filter === 'remake' ? remake(r) : !remake(r))));
   const n = f => st.rows.filter(f).length;
   $('#stats').innerHTML = st.rows.length
     ? `<span><b>${st.rows.length}</b> games</span><span><b>${n(remake)}</b> with a remake</span><span><b>${n(ready)}</b> ready to play</span>`
     : '';
-  $('#list').innerHTML = rows.map(r => `<div class="row">
-      <div><div class="t">${esc(r.title)}</div><div class="f">${esc(r.folder)}${r.sub ? ' / ' + esc(r.sub) : ''}</div></div>
-      <div class="eng">${engineCell(r)}</div>
-      <div class="st ${engineOf(r)?.state || ''}">${engineOf(r) ? LABEL[engineOf(r).state] : ''}</div>
-      <div class="acts">${actions(r)}</div>
-      ${options(r)}
-      ${engineOf(r)?.notes.length ? `<div class="note">${engineOf(r).notes.map(esc).join(' ')}</div>` : ''}
+  $('#list').innerHTML = rows.map(r => {
+    const v = engineOf(r), t = esc(r.title), s = v?.state || '';
+    const hue = [...r.title].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
+    return `<article class="card ${s}">
+      <div class="top">
+        <div class="hero" style="--h:${hue}" aria-hidden="true"><span>${t}</span></div>
+        <div class="info">
+          <div class="head"><h2>${t}</h2><span class="chip ${s}">${v ? LABEL[s] : ''}</span></div>
+          <div class="tags"><span>${esc(r.folder)}${r.sub ? ' / ' + esc(r.sub) : ''}</span>${r.game_id ? `<span>${r.engines.length} way${r.engines.length > 1 ? 's' : ''} to play</span>` : '<span>Unknown game</span>'}</div>
+          ${v?.notes.length ? `<p class="desc">${v.notes.map(esc).join(' ')}</p>` : ''}
+        </div>
+      </div>
+      <div class="strip">
+        <div class="ctl"><span class="lbl">Play with</span><div class="eng">${engineCell(r)}</div></div>
+        ${options(r)}
+        <div class="acts">${actions(r)}</div>
+      </div>
       ${st.logs[r.key] ? `<div class="log" data-log="${esc(r.key)}">${esc(st.logs[r.key])}</div>` : ''}
-    </div>`).join('') || (st.rows.length ? '<p class="empty">Nothing matches this filter.</p>' : '<p class="empty">No games in this folder. Pick the folder that has one sub-folder per game.</p>');
+    </article>`;
+  }).join('') || (st.rows.length ? '<p class="empty">Nothing matches this filter.</p>' : '<p class="empty">No games in this folder. Pick the folder that has one sub-folder per game.</p>');
 }
 
 /* ---------- events ---------- */
 $('#scan').onclick = scan;
+$('#q').oninput = e => { st.q = e.target.value.trim().toLowerCase(); paint() };
 $('#dir').onkeydown = e => { if (e.key === 'Enter') scan() };
 $('#found').onchange = e => { $('#dir').value = e.target.value; scan() };
 $('#browse').onclick = async () => {
