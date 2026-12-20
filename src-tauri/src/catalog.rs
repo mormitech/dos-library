@@ -72,6 +72,9 @@ pub struct Extra {
     pub find: String,
     /// Where it goes, relative to the engines folder.
     pub dest: String,
+    /// A zip of its own to download it from (default: the engine's own download).
+    #[serde(default)]
+    pub url: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

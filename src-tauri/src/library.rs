@@ -464,6 +464,17 @@ pub fn engine_script(env: &Env, id: &str, e: &Engine, b: &EngineBuild) -> Result
             Kind::Bin => s.push_str(&format!("Copy-Item \"$T\\pkg\" (Join-Path $D {})\n", qq(b.exe.as_deref().unwrap_or("game.exe")))),
             _ => return Err(format!("can't unpack a {:?} download on Windows", b.kind)),
         }
+        for (i, x) in b.extra.iter().enumerate() {
+            let Some(xu) = x.url.as_deref() else { continue };
+            let d = join(&env.engines_dir, &x.dest);
+            s.push_str(&format!(
+                "curl.exe -fL --retry 2 -o \"$T\\x{i}.zip\" {u}\nif($LASTEXITCODE){{throw 'download failed'}}\nNew-Item -ItemType Directory \"$T\\x{i}\" | Out-Null\ntar -xf \"$T\\x{i}.zip\" -C \"$T\\x{i}\"\nif($LASTEXITCODE){{throw 'unpack failed'}}\n$X=Get-ChildItem \"$T\\x{i}\" -Recurse -Directory -Filter {f} | Select-Object -First 1\nif(-not $X){{throw 'Not found in the download: {fl}'}}\n$XD={d}\nif(Test-Path $XD){{Remove-Item -Recurse -Force $XD}}\nNew-Item -ItemType Directory -Force (Split-Path $XD) | Out-Null\nCopy-Item -Recurse $X.FullName $XD\n",
+                u = qq(xu),
+                f = qq(&x.find),
+                fl = x.find,
+                d = qq(&d.to_string_lossy())
+            ));
+        }
         s.push_str("Remove-Item -Recurse -Force $T\nWrite-Output 'Done.'\n");
         return Ok(s);
     }
@@ -514,9 +525,21 @@ pub fn engine_script(env: &Env, id: &str, e: &Engine, b: &EngineBuild) -> Result
                 s.push_str(&format!("mkdir -p {d} && cp -R \"$A\"/. {d}\n", d = qq(&dest_s)));
             }
             let from = if b.kind == Kind::Dmg { "$T/m" } else { "$T/x" };
-            for x in &b.extra {
+            for (i, x) in b.extra.iter().enumerate() {
                 let d = join(&env.engines_dir, &x.dest);
                 let d = d.to_string_lossy();
+                let from = match x.url.as_deref() {
+                    Some(xu) => {
+                        let unz = if env.platform == Platform::MacOS {
+                            format!("ditto -x -k \"$T/x{i}.zip\" \"$T/x{i}\"")
+                        } else {
+                            format!("mkdir -p \"$T/x{i}\" && unzip -q \"$T/x{i}.zip\" -d \"$T/x{i}\"")
+                        };
+                        s.push_str(&format!("curl -fL --retry 2 --progress-bar -o \"$T/x{i}.zip\" {}\n{unz}\n", qq(xu)));
+                        format!("$T/x{i}")
+                    }
+                    None => from.to_string(),
+                };
                 s.push_str(&format!(
                     "X=$(find \"{from}\" -maxdepth 4 -name {f} | head -1)\n[ -n \"$X\" ] || {{ echo {miss}; exit 1; }}\nrm -rf {d}\nmkdir -p \"$(dirname {d})\"\ncp -R \"$X\" {d}\n",
                     f = qq(&x.find),
@@ -900,9 +923,15 @@ mod tests {
     fn carmageddon_wide_software() {
         let (t, cat, rows, _) = carma();
         let mut e = env(t.path(), Platform::MacOS);
-        // Without a build of it the engine is a manual one.
+        // It downloads on macOS and Windows, together with the widened cockpit pictures.
         let r = row(&e, &cat, &rows[0]);
-        assert_eq!(view(&r, "dethrace_wide").state, State::Manual);
+        assert_eq!(view(&r, "dethrace_wide").state, State::Install);
+        let wide = cat.engine("dethrace_wide");
+        let sc = engine_script(&e, "dethrace_wide", wide, wide.build(Platform::MacOS).unwrap()).unwrap();
+        assert!(sc.contains("dethrace-wide-art.zip") && sc.contains("Deth Race Wide Data/DATA"), "{sc}");
+        let win = env(t.path(), Platform::Windows);
+        let sw = engine_script(&win, "dethrace_wide", wide, wide.build(Platform::Windows).unwrap()).unwrap();
+        assert!(sw.contains("dethrace-wide-art.zip") && sw.contains("Deth Race Wide Data"), "{sw}");
 
         // The user's own build, and the widened cockpit pictures next to the engines.
         let own = t.path().join("my/dethrace");
