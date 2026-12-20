@@ -314,31 +314,6 @@
       "exe": "dethrace-v0.11.0-windows-x64/dethrace.exe"
     }
   },
-  "dethrace_ws": {
-    "name": "dethrace widescreen (slop pack k)",
-    "page": "https://github.com/TRPB/dethrace-slop-pack",
-    "macos": {
-      "url": "https://github.com/TRPB/dethrace-slop-pack/releases/download/v0.10.1-slop-k/dethrace-v0.10.1-slop-k-macos-arm64-x64.dmg",
-      "kind": "dmg",
-      "find": "Deth Race.app",
-      "dest": "Deth Race Widescreen.app",
-      "exe": "Contents/MacOS/Deth Race",
-      "extra": [
-        {
-          "find": "DATA",
-          "dest": "Deth Race Widescreen Data/DATA"
-        }
-      ]
-    },
-    "windows": {
-      "url": "https://github.com/TRPB/dethrace-slop-pack/releases/download/v0.10.1-slop-k/dethrace-v0.10.1-slop-k-windows-x64.zip",
-      "kind": "zip",
-      "exe": "dethrace-v0.10.1-slop-k-windows-x64/dethrace.exe"
-    },
-    "linux": {
-      "kind": "manual"
-    }
-  },
   "dethrace_wide": {
     "name": "dethrace wide 1.0.11 (software renderer)",
     "page": "https://github.com/mormitech/dethrace-wide",

@@ -834,9 +834,6 @@ mod tests {
         let omf = cat.engine("openomf");
         let s = engine_script(&mac, "openomf", omf, omf.build(Platform::MacOS).unwrap()).unwrap();
         assert!(s.contains("api.github.com"));
-        let ws = cat.engine("dethrace_ws");
-        let s = engine_script(&mac, "dethrace_ws", ws, ws.build(Platform::MacOS).unwrap()).unwrap();
-        assert!(s.contains("Deth Race Widescreen.app") && s.contains("Deth Race Widescreen Data/DATA"));
     }
 
     #[test]
@@ -883,11 +880,11 @@ mod tests {
     }
 
     #[test]
-    fn carmageddon_engines_and_widescreen() {
+    fn carmageddon_engines() {
         let (t, cat, rows, _) = carma();
         let e = env(t.path(), Platform::MacOS);
         let r = row(&e, &cat, &rows[0]);
-        assert_eq!(r.engines.iter().map(|v| v.id.as_str()).collect::<Vec<_>>(), ["dosbox", "dethrace", "dethrace_ws", "dethrace_wide"]);
+        assert_eq!(r.engines.iter().map(|v| v.id.as_str()).collect::<Vec<_>>(), ["dosbox", "dethrace", "dethrace_wide"]);
         assert_eq!(r.default_engine, "dethrace");
 
         // Plain dethrace installed: the widescreen engine still needs installing.
@@ -895,28 +892,7 @@ mod tests {
         install(&e, &cat, &rows[0], "dethrace", &|_| {}).unwrap();
         let r = row(&e, &cat, &rows[0]);
         assert_eq!(view(&r, "dethrace").state, State::Play);
-        assert_eq!(view(&r, "dethrace_ws").state, State::Install);
-
-        let exe = fake_engine(&e, &cat, "dethrace_ws");
-        assert!(exe.to_string_lossy().contains("Deth Race Widescreen.app"));
-        let r = row(&e, &cat, &rows[0]);
-        assert_eq!(view(&r, "dethrace_ws").state, State::Play);
-
-        let mut screen = BTreeMap::new();
-        screen.insert("screen_width".to_string(), "3440".to_string());
-        screen.insert("screen_height".to_string(), "1440".to_string());
-        let s = prepare_play(&e, &cat, &rows[0], "dethrace_ws", 0, &BTreeMap::new(), &screen, &|_| {}).unwrap();
-        assert!(s.args.contains(&"--opengl".to_string()));
-        let run = t.path().join("engines/Deth Race Widescreen Data");
-        assert_eq!(s.cwd.as_deref(), Some(run.as_path()));
-        let ini = fs::read_to_string(run.join("dethrace.ini")).unwrap();
-        assert!(ini.contains("Width = 3440") && ini.contains("Height = 1440"), "{ini}");
-
-        let mut opts = BTreeMap::new();
-        opts.insert("resolution".to_string(), serde_json::json!("2560x1080"));
-        prepare_play(&e, &cat, &rows[0], "dethrace_ws", 0, &opts, &screen, &|_| {}).unwrap();
-        let ini = fs::read_to_string(run.join("dethrace.ini")).unwrap();
-        assert!(ini.contains("Width = 2560") && ini.contains("Height = 1080"), "{ini}");
+        assert_eq!(view(&r, "dethrace_wide").state, State::Install);
     }
 
     #[test]
@@ -960,8 +936,9 @@ mod tests {
         assert!(s.args.contains(&"--width=3440".to_string()) && s.args.contains(&"--height=1440".to_string()), "{:?}", s.args);
         assert!(s.args.contains(&"-hires".to_string()) && !s.args.contains(&"--opengl".to_string()), "{:?}", s.args);
 
-        // Always full screen at the screen's own size and shape; the only setting left is the keys.
-        assert!(s.args.contains(&"--full-screen".to_string()), "{:?}", s.args);
+        // The screen's own size and shape; the game remembers its own window state (no
+        // --full-screen, which would override it). The only setting left is the keys.
+        assert!(!s.args.contains(&"--full-screen".to_string()), "{:?}", s.args);
         let carma = cat.games.iter().find(|g| g.id == "carma").unwrap();
         let alt = carma.alts.iter().find(|a| a.engine == "dethrace_wide").unwrap();
         let ids: Vec<String> = alt.options.as_ref().unwrap().iter().map(|o| match o {
