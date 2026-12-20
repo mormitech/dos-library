@@ -1,4 +1,4 @@
-# Installing DOS Library
+# Installing DOSlib
 
 This file is written so that a person, or an AI coding assistant (for example Claude Code) working on a fresh computer, can install the app by following it from top to bottom.
 
@@ -28,7 +28,7 @@ gh release download v1.0.0 --repo mormitech/dos-library --pattern "*x64-setup.ex
 .\DOS.Library_1.0.0_x64-setup.exe
 ```
 
-The installer is not code-signed, so Windows SmartScreen may say "Windows protected your PC". Choose **More info**, then **Run anyway**. (A `*.msi` installer is also attached, for managed computers.) The app installs for the current user and appears in the Start menu as "DOS Library".
+The installer is not code-signed, so Windows SmartScreen may say "Windows protected your PC". Choose **More info**, then **Run anyway**. (A `*.msi` installer is also attached, for managed computers.) The app installs for the current user and appears in the Start menu as "DOSlib".
 
 ### macOS (Apple silicon and Intel)
 
@@ -38,7 +38,7 @@ gh release download v1.0.0 --repo mormitech/dos-library --pattern "*.dmg"
 open DOS.Library_1.0.0_universal.dmg
 ```
 
-Drag **DOS Library** into **Applications**. The app is not notarized, so on first start macOS may refuse it. Then run `xattr -dr com.apple.quarantine "/Applications/DOS Library.app"` and open it again (or right-click, Open).
+Drag **DOSlib** into **Applications**. The app is not notarized, so on first start macOS may refuse it. Then run `xattr -dr com.apple.quarantine "/Applications/DOSlib.app"` and open it again (or right-click, Open).
 
 ### Linux (x86-64)
 

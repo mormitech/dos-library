@@ -9,7 +9,6 @@
 html, body { height: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans); overflow: hidden; }
 .titlebar { position: fixed; top: 0; left: 0; right: 0; height: 30px; background: var(--bg); z-index: 10; }
-#page { position: fixed; top: 30px; left: 0; right: 0; bottom: 0; overflow-y: auto; overflow-x: clip; }
 h1, h2 { font-family: var(--title); font-stretch: condensed; margin: 0; }
 header { padding: 8px 32px 12px; max-width: 1180px; margin: 0 auto; }
 h1 { font-size: 40px; line-height: 1; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
@@ -94,3 +93,46 @@ code { color: #c9d6ff; font-size: 12px; }
 .upd .sp { flex: 1 1 auto; }
 .upd a { color: #8fb2ff; }
 #chk { color: #8fb2ff; }
+
+/* sidebar layout (DOSlib 1.5) */
+#app { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; }
+#side { width: 272px; flex: none; background: #14161b; border-right: 1px solid #22252d; display: flex; flex-direction: column; padding-top: 34px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 18px 12px; }
+.logo { width: 28px; height: 28px; border-radius: 7px; background: var(--blue); color: #fff; font: 700 18px var(--title); display: flex; align-items: center; justify-content: center; }
+.bn { font: 700 24px var(--title); letter-spacing: .01em; }
+.bn span { color: #8fb2ff; }
+#side #q { margin: 0 14px 10px; min-height: 34px; padding: 6px 10px; font-size: 13px; border-radius: 8px; flex: none; }
+.glist { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px; }
+.gh { display: flex; justify-content: space-between; padding: 12px 10px 6px; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: #8b90a0; }
+.gi { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 5px 10px; border-radius: 6px; background: transparent; color: #c9ccd6; font-weight: 500; }
+.gi:hover { background: #1b1e26; }
+.gi.on { background: #2a3a5e; color: #fff; font-weight: 600; }
+.gi.dim { opacity: .6; }
+.gic { width: 30px; height: 30px; flex: none; border-radius: 6px; background: linear-gradient(135deg, hsl(var(--h) 70% 52%), hsl(calc(var(--h) + 40) 65% 28%)); color: #fff; font: 700 15px var(--title); display: flex; align-items: center; justify-content: center; }
+.gt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty.small { padding: 12px 10px; font-size: 13px; }
+.sidefoot { padding: 12px 14px 14px; border-top: 1px solid #22252d; display: flex; flex-direction: column; gap: 8px; }
+.updbtn { background: var(--blue); color: #fff; width: 100%; justify-content: center; }
+.vrow { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #8b90a0; gap: 8px; flex-wrap: wrap; }
+.links { display: flex; gap: 12px; }
+.links a { color: #a9adb8; text-decoration: none; }
+.links a:hover { color: #fff; }
+.us { font-size: 12px; color: var(--dim); min-height: 0; }
+.us:empty { display: none; }
+#main { flex: 1; min-width: 0; overflow-y: auto; padding-top: 30px; }
+.panel { padding: 24px 40px; max-width: 900px; }
+.panel h2 { font-size: 34px; margin-bottom: 4px; }
+.panel .bar { margin-top: 14px; }
+.game .hero { width: 100%; aspect-ratio: auto; height: 260px; border-radius: 0; background: radial-gradient(circle at 78% 30%, hsl(calc(var(--h) + 40) 90% 70% / .55) 0, hsl(calc(var(--h) + 40) 90% 60% / 0) 24%), linear-gradient(120deg, hsl(var(--h) 62% 44%), hsl(calc(var(--h) + 20) 60% 22%) 60%, #14161b); }
+.game .hero::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 110px; background: linear-gradient(0deg, var(--bg), transparent); }
+.game .hero::after { display: none; }
+.game .hero span { position: relative; font-size: 64px; padding: 0 40px 28px; z-index: 1; }
+.gbody { padding: 4px 40px 40px; display: flex; flex-direction: column; gap: 20px; max-width: 980px; }
+.gtop { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.gtop button.play { min-height: 48px; padding: 0 40px; background: #22c55e; color: #04210f; font-size: 17px; font-weight: 700; }
+.gtop select { max-width: 220px; }
+.meta { color: var(--dim); font-size: 13px; }
+.game .ctl { flex: none; }
+.game .desc { max-width: 70ch; }
+.game .opts { min-height: 0; }
+@media (max-width: 760px) { #side { width: 200px; } .game .hero span { font-size: 40px; padding: 0 20px 20px; } .gbody { padding: 4px 20px 30px; } }

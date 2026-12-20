@@ -1,4 +1,4 @@
-//! DOS Library: finds your DOS games, offers open-source remakes and source ports
+//! DOSlib: finds your DOS games, offers open-source remakes and source ports
 //! that run them natively, and starts everything else in DOSBox.
 
 pub mod catalog;
@@ -219,7 +219,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![info, check_update, apply_update, discover, scan, refresh, install, play, play_dos])
         .run(tauri::generate_context!())
-        .expect("error while running DOS Library");
+        .expect("error while running DOSlib");
 }
 
 #[cfg(test)]

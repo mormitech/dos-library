@@ -1,4 +1,4 @@
-//! Checks GitHub for a newer DOS Library release, and on Windows downloads and starts its installer.
+//! Checks GitHub for a newer DOSlib release, and on Windows downloads and starts its installer.
 
 use serde::{Deserialize, Serialize};
 use std::path::Path;

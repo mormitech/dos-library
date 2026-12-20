@@ -1,4 +1,4 @@
-# DOS Library
+# DOSlib
 
 A desktop app for your folder of old DOS games. It finds the folder, recognises the games, and for each one offers the best way to play it:
 

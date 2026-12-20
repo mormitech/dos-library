@@ -3,41 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DOS Library</title>
+<title>DOSlib</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="titlebar" data-tauri-drag-region></div>
-<div id="page">
-<header data-tauri-drag-region>
-  <div data-tauri-drag-region>
-    <h1 data-tauri-drag-region>DOS <span data-tauri-drag-region>Library</span></h1>
-    <p class="sub" data-tauri-drag-region>Your DOS games, matched to open-source remakes and source ports that run them natively. Everything else plays in DOSBox. Your original folder is never changed.</p>
+<div id="app">
+<nav id="side">
+  <div class="brand" data-tauri-drag-region><span class="logo" data-tauri-drag-region>D</span><span class="bn" data-tauri-drag-region>DOS<span>lib</span></span></div>
+  <input id="q" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off">
+  <div id="glist" class="glist"></div>
+  <div class="sidefoot">
+    <button id="doupd" class="updbtn" hidden></button>
+    <div class="vrow"><span id="ver"></span><span class="links"><a href="#" id="folderlink">Folder</a><a href="#" id="chk">Check for updates</a></span></div>
+    <div id="updstate" class="us"></div>
   </div>
-</header>
-<main>
-  <div id="update" class="upd" hidden></div>
-  <div class="box">
+</nav>
+<main id="main">
+  <div id="folder" class="panel" hidden>
+    <h2>Games folder</h2>
+    <p class="sub">Pick the folder that has one sub-folder per game. Your original folder is never changed.</p>
     <div class="bar">
-      <label for="dir">Games folder</label>
       <select id="found" aria-label="Folders found on this computer" hidden></select>
       <input id="dir" type="text" spellcheck="false" autocomplete="off" placeholder="Folder with one sub-folder per game">
       <button id="browse" class="ghost">Browse…</button>
       <button id="scan">Scan</button>
     </div>
     <p id="hint" class="hint" hidden></p>
-    <div class="stats" id="stats"></div>
-    <div class="tools"><input id="q" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off"></div>
-    <div class="filters" role="group" aria-label="Filter">
-      <button data-f="all" aria-pressed="true">All</button>
-      <button data-f="ready" aria-pressed="false">Ready</button>
-      <button data-f="remake" aria-pressed="false">Has remake</button>
-      <button data-f="dos" aria-pressed="false">DOSBox only</button>
-    </div>
-    <div class="list" id="list"><p class="mono big">Looking for your DOS games…</p></div>
+    <p class="foot">Engines go to <code id="engdir"></code>; game data is copied to <code id="gamedir"></code> for them. DOSBox runs the games from their own folders.</p>
   </div>
-  <p class="foot">Engines go to <code id="engdir"></code>; game data is copied to <code id="gamedir"></code> for them. DOSBox runs the games from their own folders.</p>
-  <p class="foot"><span id="ver"></span> · <a href="#" id="chk">Check for updates</a> <span id="updstate"></span></p>
+  <div id="detail"><p class="big">Looking for your DOS games…</p></div>
 </main>
 </div>
 <script src="app.js"></script>

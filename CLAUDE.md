@@ -1,4 +1,4 @@
-# DOS Library
+# DOSlib
 
 A Tauri 2 desktop app (Rust in `src-tauri`, plain HTML/JS in `ui`). The catalog of engines and games is data: `catalog/engines.json` and `catalog/games.json`.
 

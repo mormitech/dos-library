@@ -5,7 +5,8 @@ const { listen } = window.__TAURI__.event;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const st = { info: null, rows: [], filter: 'all', q: '', busy: {}, logs: {} };
+function load0(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
+const st = { info: null, rows: [], q: '', sel: load0('sel', ''), view: 'game', busy: {}, logs: {} };
 
 /* per-game choices, kept on this computer */
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
@@ -35,9 +36,9 @@ listen('log', e => {
 async function scan() {
   const root = $('#dir').value.trim();
   if (!root) return;
-  $('#list').innerHTML = '<p class="mono big">Scanning…</p>';
-  try { st.rows = await invoke('scan', { root }); paint() }
-  catch (e) { $('#list').innerHTML = `<p class="empty">${esc(e)}</p>` }
+  $('#detail').innerHTML = '<p class="big">Scanning…</p>';
+  try { st.rows = await invoke('scan', { root }); st.view = 'game'; paint() }
+  catch (e) { $('#detail').innerHTML = `<p class="empty">${esc(e)}</p>` }
 }
 
 async function busy(key, fn) {
@@ -119,35 +120,35 @@ const remake = r => r.engines.some(v => !v.dosbox);
 
 function paint() {
   const ready = r => engineOf(r)?.state === 'play';
-  const rows = st.rows.filter(r => (!st.q || r.title.toLowerCase().includes(st.q)) && (st.filter === 'all' || (st.filter === 'ready' ? ready(r) : st.filter === 'remake' ? remake(r) : !remake(r))));
-  const n = f => st.rows.filter(f).length;
-  $('#stats').innerHTML = st.rows.length
-    ? `<span><b>${st.rows.length}</b> games</span><span><b>${n(remake)}</b> with a remake</span><span><b>${n(ready)}</b> ready to play</span>`
-    : '';
-  $('#list').innerHTML = rows.map(r => {
-    const v = engineOf(r), t = esc(r.title), s = v?.state || '';
-    const hue = [...r.title].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
-    return `<article class="card ${s}">
-      <div class="top">
-        <div class="hero" style="--h:${hue}" aria-hidden="true"><span>${t}</span></div>
-        <div class="info">
-          <div class="head"><h2>${t}</h2><span class="chip ${s}">${v ? LABEL[s] : ''}</span></div>
-          <div class="tags"><span>${esc(r.folder)}${r.sub ? ' / ' + esc(r.sub) : ''}</span>${r.game_id ? `<span>${r.engines.length} way${r.engines.length > 1 ? 's' : ''} to play</span>` : '<span>Unknown game</span>'}</div>
-          ${v?.notes.length ? `<p class="desc">${v.notes.map(esc).join(' ')}</p>` : ''}
-        </div>
-      </div>
-      <div class="strip">
-        <div class="ctl"><span class="lbl">Play with</span><div class="eng">${engineCell(r)}</div></div>
-        ${options(r)}
-        <div class="acts">${actions(r)}</div>
-      </div>
+  const all = st.rows.slice().sort((a, b) => a.title.localeCompare(b.title));
+  const shown = all.filter(r => !st.q || r.title.toLowerCase().includes(st.q));
+  const hue = r => [...r.title].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
+  const item = r => `<button type="button" class="gi${r.key === st.sel && st.view === 'game' ? ' on' : ''}${ready(r) ? '' : ' dim'}" data-sel="${esc(r.key)}"><span class="gic" style="--h:${hue(r)}">${esc(r.title[0] || '?')}</span><span class="gt">${esc(r.title)}</span></button>`;
+  const rd = shown.filter(ready), nr = shown.filter(r => !ready(r));
+  $('#glist').innerHTML = (rd.length ? `<div class="gh"><span>READY TO PLAY</span><span>${rd.length}</span></div>${rd.map(item).join('')}` : '')
+    + (nr.length ? `<div class="gh"><span>NOT INSTALLED</span><span>${nr.length}</span></div>${nr.map(item).join('')}` : '')
+    + (!shown.length && st.rows.length ? '<p class="empty small">Nothing matches.</p>' : '');
+  $('#folder').hidden = st.view !== 'folder';
+  $('#detail').hidden = st.view === 'folder';
+  if (st.view === 'folder') return;
+  let r = row(st.sel);
+  if (!r) { r = (shown.find(ready) || shown[0] || all[0]); if (r) st.sel = r.key }
+  if (!r) { $('#detail').innerHTML = st.rows.length ? '' : '<p class="empty">No games found yet. Open <b>Folder</b> to choose where your DOS games are.</p>'; return }
+  const v = engineOf(r), t = esc(r.title), s = v?.state || '';
+  $('#detail').innerHTML = `<section class="game ${s}">
+    <div class="hero" style="--h:${hue(r)}" aria-hidden="true"><span>${t}</span></div>
+    <div class="gbody">
+      <div class="gtop">${actions(r)}<span class="chip ${s}">${v ? LABEL[s] : ''}</span><span class="meta">${esc(r.folder)}${r.sub ? ' / ' + esc(r.sub) : ''} · ${r.game_id ? r.engines.length + ' way' + (r.engines.length > 1 ? 's' : '') + ' to play' : 'Unknown game'}</span></div>
+      <div class="ctl"><span class="lbl">Play with</span><div class="eng">${engineCell(r)}</div></div>
+      ${options(r)}
+      ${v?.notes.length ? `<p class="desc">${v.notes.map(esc).join(' ')}</p>` : ''}
       ${st.logs[r.key] ? `<div class="log" data-log="${esc(r.key)}">${esc(st.logs[r.key])}</div>` : ''}
-    </article>`;
-  }).join('') || (st.rows.length ? '<p class="empty">Nothing matches this filter.</p>' : '<p class="empty">No games in this folder. Pick the folder that has one sub-folder per game.</p>');
+    </div></section>`;
 }
 
 /* ---------- events ---------- */
 $('#scan').onclick = scan;
+$('#folderlink').onclick = e => { e.preventDefault(); st.view = st.view === 'folder' ? 'game' : 'folder'; paint() };
 $('#q').oninput = e => { st.q = e.target.value.trim().toLowerCase(); paint() };
 $('#dir').onkeydown = e => { if (e.key === 'Enter') scan() };
 $('#found').onchange = e => { $('#dir').value = e.target.value; scan() };
@@ -158,12 +159,8 @@ $('#browse').onclick = async () => {
 document.body.addEventListener('click', e => {
   const u = e.target.closest('[data-url]');
   if (u) { e.preventDefault(); window.__TAURI__.opener.openUrl(u.dataset.url); return }
-  const f = e.target.closest('[data-f]');
-  if (f) {
-    st.filter = f.dataset.f;
-    document.querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', b === f));
-    paint(); return;
-  }
+  const g = e.target.closest('[data-sel]');
+  if (g) { st.sel = g.dataset.sel; st.view = 'game'; save('sel', st.sel); paint(); return }
   const eb = e.target.closest('[data-engine-btn]');
   if (eb) { save('engine.' + eb.dataset.engineBtn, eb.dataset.id); paint(); return }
   const b = e.target.closest('button[data-a]');
@@ -189,45 +186,34 @@ document.body.addEventListener('change', e => {
 /* ---------- updates ---------- */
 let upd = null;
 function showUpdate() {
-  const win = st.info.platform === 'windows';
-  $('#update').hidden = false;
-  $('#update').innerHTML = `<span>DOS Library <b>${esc(upd.version)}</b> is available.</span><a href="#" data-url="${esc(upd.page)}">What's new</a><span class="sp"></span><button id="doupd">${win ? 'Update now' : 'Download'}</button><button id="later" class="ghost">Later</button>`;
+  const b = $('#doupd');
+  b.hidden = false;
+  b.textContent = (st.info.platform === 'windows' ? 'Update to ' : 'Download ') + upd.version;
 }
 async function checkUpdate(manual) {
   const s = $('#updstate');
-  if (manual) s.textContent = '· checking…';
+  if (manual) s.textContent = 'Checking…';
   try {
     upd = await invoke('check_update');
-    if (upd) {
-      showUpdate();
-      if (manual) {
-        s.innerHTML = `· version ${esc(upd.version)} is available · <a href="#" id="doupd">${st.info.platform === 'windows' ? 'Update now' : 'Download'}</a>`;
-        $('#update').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } else s.textContent = '';
-    }
-    else s.textContent = manual ? '· you have the latest version' : '';
-  } catch (e) { s.textContent = manual ? `· couldn't check: ${e}` : ''; }
+    if (upd) { showUpdate(); s.textContent = manual ? `Version ${upd.version} is available.` : '' }
+    else s.textContent = manual ? 'You have the latest version.' : '';
+  } catch (e) { s.textContent = manual ? `Couldn't check: ${e}` : ''; }
 }
 $('#chk').onclick = e => { e.preventDefault(); checkUpdate(true) };
-document.addEventListener('click', async e => {
-  if (e.target.id === 'later') { $('#update').hidden = true; return }
-  if (e.target.id !== 'doupd' || !upd) return;
-  e.preventDefault();
+$('#doupd').onclick = async e => {
+  if (!upd) return;
+  const b = e.currentTarget;
   if (st.info.platform === 'windows') {
-    e.target.disabled = true;
-    e.target.textContent = 'Downloading…';
-    document.querySelectorAll('#doupd').forEach(b => { b.disabled = true; b.textContent = 'Downloading…' });
+    b.disabled = true; b.textContent = 'Downloading…';
     try { await invoke('apply_update', { update: upd }) }
-    catch (err) { document.querySelectorAll('#doupd').forEach(b => { b.disabled = false; b.textContent = 'Update now' }); $('#updstate').textContent = `· update failed: ${err}` }
-  } else {
-    window.__TAURI__.opener.openUrl(upd.asset_url);
-  }
-});
+    catch (err) { b.disabled = false; showUpdate(); $('#updstate').textContent = `Update failed: ${err}` }
+  } else window.__TAURI__.opener.openUrl(upd.asset_url);
+};
 
 /* ---------- start ---------- */
 (async () => {
   st.info = await invoke('info');
-  $('#ver').textContent = 'DOS Library ' + await window.__TAURI__.app.getVersion();
+  $('#ver').textContent = 'DOSlib ' + await window.__TAURI__.app.getVersion();
   checkUpdate(false);
   $('#engdir').textContent = st.info.engines_dir;
   $('#gamedir').textContent = st.info.games_dir;
@@ -242,8 +228,9 @@ document.addEventListener('click', async e => {
     if ($('#found').querySelector(`option[value="${CSS.escape(start)}"]`)) $('#found').value = start;
     scan();
   } else {
+    st.view = 'folder';
     $('#hint').hidden = false;
     $('#hint').textContent = `No DOS games folder found automatically. Choose one with Browse…: the folder with one sub-folder per game. ${st.info.remakes} games have a remake or source port.`;
-    $('#list').innerHTML = '';
+    paint();
   }
 })();

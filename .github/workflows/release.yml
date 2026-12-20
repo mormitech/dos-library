@@ -1,6 +1,6 @@
 name: Release
 
-# Builds DOS Library for macOS, Windows and Linux and attaches the installers
+# Builds DOSlib for macOS, Windows and Linux and attaches the installers
 # to the GitHub release of the tag. Start it by pushing a tag like v1.0.0, or
 # by hand from the Actions tab (it then uses the version in tauri.conf.json).
 
@@ -53,7 +53,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
-          releaseName: "DOS Library v__VERSION__"
+          releaseName: "DOSlib v__VERSION__"
           releaseBody: "Installers for macOS (universal), Windows and Linux. How to install: see INSTALL.md in the repository."
           releaseDraft: false
           prerelease: false
