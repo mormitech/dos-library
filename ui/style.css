@@ -136,3 +136,5 @@ code { color: #c9d6ff; font-size: 12px; }
 .game .desc { max-width: 70ch; }
 .game .opts { min-height: 0; }
 @media (max-width: 760px) { #side { width: 200px; } .game .hero span { font-size: 40px; padding: 0 20px 20px; } .gbody { padding: 4px 20px 30px; } }
+
+[hidden] { display: none !important; }
