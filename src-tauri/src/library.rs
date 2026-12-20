@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 use std::collections::BTreeMap;
-use std::io::{BufRead, BufReader};
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -453,7 +453,7 @@ pub fn engine_script(env: &Env, id: &str, e: &Engine, b: &EngineBuild) -> Result
     let qq = |s: &str| q(env, s);
     if env.platform == Platform::Windows {
         let mut s = format!(
-            "$ErrorActionPreference='Stop'\n$T=Join-Path $env:TEMP ('doslib'+[guid]::NewGuid())\nNew-Item -ItemType Directory $T | Out-Null\nWrite-Output 'Downloading {name}...'\ncurl.exe -fL --retry 2 -o \"$T\\pkg\" {url}\nif($LASTEXITCODE){{throw 'download failed'}}\n$D={dest}\nif(Test-Path $D){{Remove-Item -Recurse -Force $D}}\nNew-Item -ItemType Directory -Force $D | Out-Null\n",
+            "$ErrorActionPreference='Stop'\n$T=Join-Path $env:TEMP ('doslib'+[guid]::NewGuid())\nNew-Item -ItemType Directory $T | Out-Null\nWrite-Output 'Downloading {name}...'\ncurl.exe -fL --retry 2 --progress-bar -o \"$T\\pkg\" {url}\nif($LASTEXITCODE){{throw 'download failed'}}\n$D={dest}\nif(Test-Path $D){{Remove-Item -Recurse -Force $D}}\nNew-Item -ItemType Directory -Force $D | Out-Null\n",
             name = e.name,
             url = qq(url),
             dest = qq(&dest_s)
@@ -468,7 +468,7 @@ pub fn engine_script(env: &Env, id: &str, e: &Engine, b: &EngineBuild) -> Result
             let Some(xu) = x.url.as_deref() else { continue };
             let d = join(&env.engines_dir, &x.dest);
             s.push_str(&format!(
-                "curl.exe -fL --retry 2 -o \"$T\\x{i}.zip\" {u}\nif($LASTEXITCODE){{throw 'download failed'}}\nNew-Item -ItemType Directory \"$T\\x{i}\" | Out-Null\ntar -xf \"$T\\x{i}.zip\" -C \"$T\\x{i}\"\nif($LASTEXITCODE){{throw 'unpack failed'}}\n$X=Get-ChildItem \"$T\\x{i}\" -Recurse -Directory -Filter {f} | Select-Object -First 1\nif(-not $X){{throw 'Not found in the download: {fl}'}}\n$XD={d}\nif(Test-Path $XD){{Remove-Item -Recurse -Force $XD}}\nNew-Item -ItemType Directory -Force (Split-Path $XD) | Out-Null\nCopy-Item -Recurse $X.FullName $XD\n",
+                "curl.exe -fL --retry 2 --progress-bar -o \"$T\\x{i}.zip\" {u}\nif($LASTEXITCODE){{throw 'download failed'}}\nNew-Item -ItemType Directory \"$T\\x{i}\" | Out-Null\ntar -xf \"$T\\x{i}.zip\" -C \"$T\\x{i}\"\nif($LASTEXITCODE){{throw 'unpack failed'}}\n$X=Get-ChildItem \"$T\\x{i}\" -Recurse -Directory -Filter {f} | Select-Object -First 1\nif(-not $X){{throw 'Not found in the download: {fl}'}}\n$XD={d}\nif(Test-Path $XD){{Remove-Item -Recurse -Force $XD}}\nNew-Item -ItemType Directory -Force (Split-Path $XD) | Out-Null\nCopy-Item -Recurse $X.FullName $XD\n",
                 u = qq(xu),
                 f = qq(&x.find),
                 fl = x.find,
@@ -585,6 +585,11 @@ pub fn run_script(env: &Env, body: &str, log: Log) -> Result<(), String> {
         c.arg(&file);
         c
     };
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW: no console window for the installer
+    }
     let res = stream(&mut cmd, log, true);
     let _ = std::fs::remove_file(&file);
     match res? {
@@ -597,6 +602,46 @@ fn nanos() -> u128 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
 }
 
+/// The percentage in a download progress line such as `#####   45.2%` (curl's progress bar), if it is one.
+fn percent(line: &str) -> Option<f32> {
+    let t = line.trim();
+    let n = t.strip_suffix('%')?;
+    n.rsplit(|c: char| !(c.is_ascii_digit() || c == '.')).next()?.parse().ok().filter(|p: &f32| (0.0..=100.0).contains(p))
+}
+
+/// Pass what a program prints to the log, a line at a time. Progress updates (which end in a
+/// carriage return, not a new line) become `@progress N` lines, at most one per whole percent.
+fn pump(mut r: impl std::io::Read, log: Log) {
+    let mut buf = [0u8; 4096];
+    let mut line: Vec<u8> = Vec::new();
+    let mut last = -1i32;
+    let mut emit = |line: &mut Vec<u8>, last: &mut i32| {
+        let text = String::from_utf8_lossy(line).into_owned();
+        line.clear();
+        if let Some(p) = percent(&text) {
+            if p as i32 != *last {
+                *last = p as i32;
+                log(&format!("@progress {}", p as i32));
+            }
+        } else if !text.trim().is_empty() {
+            log(text.trim_end());
+        }
+    };
+    while let Ok(n) = r.read(&mut buf) {
+        if n == 0 {
+            break;
+        }
+        for &b in &buf[..n] {
+            if b == b'\n' || b == b'\r' {
+                emit(&mut line, &mut last);
+            } else {
+                line.push(b);
+            }
+        }
+    }
+    emit(&mut line, &mut last);
+}
+
 /// Start a program and pass its output to the log. With `wait`, return its exit code.
 fn stream(cmd: &mut Command, log: Log, wait: bool) -> Result<Option<i32>, String> {
     let mut child = cmd.stdout(Stdio::piped()).stderr(Stdio::piped()).stdin(Stdio::null()).spawn().map_err(|e| e.to_string())?;
@@ -604,10 +649,10 @@ fn stream(cmd: &mut Command, log: Log, wait: bool) -> Result<Option<i32>, String
     let err = child.stderr.take();
     std::thread::scope(|s| {
         if let Some(o) = out {
-            s.spawn(move || BufReader::new(o).split(b'\n').map_while(Result::ok).for_each(|l| log(String::from_utf8_lossy(&l).trim_end_matches('\r'))));
+            s.spawn(move || pump(o, log));
         }
         if let Some(e) = err {
-            s.spawn(move || BufReader::new(e).split(b'\n').map_while(Result::ok).for_each(|l| log(String::from_utf8_lossy(&l).trim_end_matches('\r'))));
+            s.spawn(move || pump(e, log));
         }
     });
     if wait {
@@ -956,5 +1001,12 @@ mod tests {
         fs::write(&own, b"").unwrap();
         e.engine_paths.insert("freeserf".into(), own.to_string_lossy().into_owned());
         assert_eq!(e.installed_engine("freeserf", cat.engine("freeserf")), Some(own));
+    }
+
+    #[test]
+    fn progress_lines() {
+        assert_eq!(percent("######                 45.2%"), Some(45.2));
+        assert_eq!(percent("#################### 100.0%"), Some(100.0));
+        assert_eq!(percent("Downloading Deth Race..."), None);
     }
 }

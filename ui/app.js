@@ -6,7 +6,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function load0(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
-const st = { info: null, rows: [], q: '', sel: load0('sel', ''), view: 'game', busy: {}, logs: {} };
+const st = { info: null, rows: [], q: '', sel: load0('sel', ''), view: 'game', busy: {}, prog: {}, logs: {} };
 
 /* per-game choices, kept on this computer */
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
@@ -27,6 +27,12 @@ const programOf = row => load('prog.' + row.key, row.dos);
 /* ---------- logs ---------- */
 listen('log', e => {
   const { key, line } = e.payload;
+  if (line.startsWith('@progress ')) {
+    st.prog[key] = +line.slice(10);
+    const b = document.querySelector(`[data-busy="${CSS.escape(key)}"]`);
+    if (b) setBusyButton(b, key);
+    return;
+  }
   st.logs[key] = ((st.logs[key] || '') + line.replace(/\r(?!\n)/g, '\n') + '\n').split('\n').slice(-80).join('\n');
   const el = document.querySelector(`[data-log="${CSS.escape(key)}"]`);
   if (el) { el.textContent = st.logs[key]; el.scrollTop = 1e9 } else paint();
@@ -41,17 +47,24 @@ async function scan() {
   catch (e) { $('#detail').innerHTML = `<p class="empty">${esc(e)}</p>` }
 }
 
-async function busy(key, fn) {
+function setBusyButton(b, key) {
+  const p = st.prog[key];
+  b.textContent = (st.busy[key] === 'install' ? 'Installing' : 'Working') + (p >= 0 ? ` ${p}%` : '') + ' ';
+  b.style.setProperty('--p', p >= 0 ? p + '%' : '0%');
+  b.classList.toggle('prog', p >= 0);
+}
+
+async function busy(key, fn, what) {
   if (st.busy[key]) return;
-  st.busy[key] = true; paint();
+  st.busy[key] = what || 'work'; delete st.prog[key]; paint();
   try { await fn() } catch (e) { st.logs[key] = (st.logs[key] || '') + 'Failed: ' + e + '\n' }
-  st.busy[key] = false;
+  st.busy[key] = false; delete st.prog[key];
   st.rows = await invoke('refresh');
   paint();
 }
 
 const row = key => st.rows.find(r => r.key === key);
-const install = key => { const r = row(key); st.logs[key] = ''; return busy(key, () => invoke('install', { key, engine: engineOf(r).id })) };
+const install = key => { const r = row(key); st.logs[key] = ''; return busy(key, () => invoke('install', { key, engine: engineOf(r).id }), 'install') };
 const play = (key, index) => {
   const r = row(key), v = engineOf(r);
   st.logs[key] = '';
@@ -63,7 +76,10 @@ const playDos = key => { const r = row(key); st.logs[key] = ''; return busy(key,
 const LABEL = { play: 'Ready', install: 'Not installed', manual: 'Get it from the project page', bad: 'Data incomplete' };
 
 function actions(r) {
-  if (st.busy[r.key]) return '<button disabled class="spin">Working </button>';
+  if (st.busy[r.key]) {
+    const p = st.prog[r.key];
+    return `<button disabled class="spin${p >= 0 ? ' prog' : ''}" data-busy="${esc(r.key)}" style="--p:${p >= 0 ? p : 0}%">${st.busy[r.key] === 'install' ? 'Installing' : 'Working'}${p >= 0 ? ' ' + p + '%' : ''} </button>`;
+  }
   const k = esc(r.key), v = engineOf(r);
   if (!v) return '';
   if (v.state === 'install') return `<button data-a="install" data-k="${k}">Install</button>`;
