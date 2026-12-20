@@ -35,7 +35,7 @@ Carmageddon also lists **dethrace wide (software renderer)**: a widescreen build
 
 ## Settings
 
-`settings.json` in the app's config folder (on macOS `~/Library/Application Support/com.mormitech.doslibrary/`):
+`settings.json` in the app's config folder (on macOS `~/Library/Application Support/doslib/`):
 
 ```json
 {

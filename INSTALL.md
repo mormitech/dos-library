@@ -55,7 +55,7 @@ Debian/Ubuntu can use the `*.deb` instead (`sudo apt install ./DOS.Library_1.0.0
 
 1. The app looks for the DOS games folder by itself (DOSBox config files and the usual folders). If it finds nothing, press **Browse…** and choose the folder that holds one sub-folder per game.
 2. Pick a game. Use the engine dropdown, and press **Install** the first time (it downloads the engine and copies the game's data into the app's own folder; the original game folder is never changed), then **Play**.
-3. Settings are in `settings.json` (macOS `~/Library/Application Support/com.mormitech.doslibrary/`, Windows `%APPDATA%\com.mormitech.doslibrary\`). See the README for the keys.
+3. Settings are in `settings.json` (macOS `~/Library/Application Support/doslib/`, Windows `%APPDATA%\doslib\`). See the README for the keys.
 
 ## Notes
 

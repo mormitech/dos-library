@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "DOS Library",
-  "version": "1.4.1",
-  "identifier": "com.mormitech.doslibrary",
+  "version": "1.4.2",
+  "identifier": "doslib",
   "build": {
     "frontendDist": "../ui"
   },

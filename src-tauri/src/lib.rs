@@ -23,6 +23,29 @@ use platform::Platform;
 use scan::Found;
 use settings::Settings;
 
+/// The app's folders used to be named after its old identifier. Move what is in them to the new
+/// folder, keeping anything already there (the web view may have started a new one).
+pub fn move_old_folder(old: &std::path::Path, new: &std::path::Path) {
+    if !old.is_dir() || old == new {
+        return;
+    }
+    if !new.exists() {
+        if std::fs::rename(old, new).is_ok() {
+            return;
+        }
+    }
+    let _ = std::fs::create_dir_all(new);
+    if let Ok(entries) = std::fs::read_dir(old) {
+        for e in entries.flatten() {
+            let to = new.join(e.file_name());
+            if !to.exists() {
+                let _ = std::fs::rename(e.path(), to);
+            }
+        }
+    }
+    let _ = std::fs::remove_dir(old);
+}
+
 struct App {
     catalog: Catalog,
     settings: Mutex<Settings>,
@@ -178,6 +201,11 @@ pub fn run() {
             let home = app.path().home_dir()?;
             let data = app.path().app_local_data_dir()?;
             let settings_file = app.path().app_config_dir()?.join("settings.json");
+            for dir in [app.path().app_local_data_dir()?, app.path().app_config_dir()?] {
+                if let Some(parent) = dir.parent() {
+                    move_old_folder(&parent.join("com.mormitech.doslibrary"), &dir);
+                }
+            }
             let settings = Settings::load(&settings_file);
             app.manage(App {
                 catalog: Catalog::builtin(),
@@ -192,4 +220,28 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![info, check_update, apply_update, discover, scan, refresh, install, play, play_dos])
         .run(tauri::generate_context!())
         .expect("error while running DOS Library");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::move_old_folder;
+    use std::fs;
+
+    #[test]
+    fn old_folder_moves_to_the_new_name() {
+        let t = tempfile::tempdir().unwrap();
+        let (old, new) = (t.path().join("com.mormitech.doslibrary"), t.path().join("doslib"));
+        fs::create_dir_all(old.join("Engines/x")).unwrap();
+        fs::write(old.join("settings.json"), b"{}").unwrap();
+        move_old_folder(&old, &new);
+        assert!(new.join("settings.json").exists() && new.join("Engines/x").is_dir() && !old.exists());
+
+        // The new folder was already started (by the web view): its files stay, the rest is moved in
+        fs::create_dir_all(&old).unwrap();
+        fs::write(old.join("settings.json"), b"old").unwrap();
+        fs::write(old.join("more.txt"), b"m").unwrap();
+        move_old_folder(&old, &new);
+        assert_eq!(fs::read(new.join("settings.json")).unwrap(), b"{}");
+        assert!(new.join("more.txt").exists());
+    }
 }
