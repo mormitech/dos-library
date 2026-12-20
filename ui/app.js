@@ -198,7 +198,13 @@ async function checkUpdate(manual) {
   if (manual) s.textContent = '· checking…';
   try {
     upd = await invoke('check_update');
-    if (upd) { showUpdate(); s.textContent = manual ? `· version ${upd.version} is available` : ''; }
+    if (upd) {
+      showUpdate();
+      if (manual) {
+        s.innerHTML = `· version ${esc(upd.version)} is available · <a href="#" id="doupd">${st.info.platform === 'windows' ? 'Update now' : 'Download'}</a>`;
+        $('#update').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else s.textContent = '';
+    }
     else s.textContent = manual ? '· you have the latest version' : '';
   } catch (e) { s.textContent = manual ? `· couldn't check: ${e}` : ''; }
 }
@@ -206,11 +212,13 @@ $('#chk').onclick = e => { e.preventDefault(); checkUpdate(true) };
 document.addEventListener('click', async e => {
   if (e.target.id === 'later') { $('#update').hidden = true; return }
   if (e.target.id !== 'doupd' || !upd) return;
+  e.preventDefault();
   if (st.info.platform === 'windows') {
     e.target.disabled = true;
     e.target.textContent = 'Downloading…';
+    document.querySelectorAll('#doupd').forEach(b => { b.disabled = true; b.textContent = 'Downloading…' });
     try { await invoke('apply_update', { update: upd }) }
-    catch (err) { e.target.disabled = false; e.target.textContent = 'Update now'; $('#updstate').textContent = `· update failed: ${err}` }
+    catch (err) { document.querySelectorAll('#doupd').forEach(b => { b.disabled = false; b.textContent = 'Update now' }); $('#updstate').textContent = `· update failed: ${err}` }
   } else {
     window.__TAURI__.opener.openUrl(upd.asset_url);
   }
