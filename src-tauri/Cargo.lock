@@ -739,7 +739,7 @@ dependencies = [
 
 [[package]]
 name = "dos-library"
-version = "1.5.7"
+version = "1.5.8"
 dependencies = [
  "regex",
  "serde",
