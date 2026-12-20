@@ -8,6 +8,7 @@ pub mod library;
 pub mod platform;
 pub mod scan;
 pub mod settings;
+pub mod update;
 
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -81,6 +82,21 @@ fn info(app: State<App>) -> Info {
         remakes: app.catalog.games.iter().filter(|g| !g.is_dosbox_only()).count(),
         speeds: library::SPEEDS.iter().map(|s| (s.0.to_string(), s.1.to_string())).collect(),
     }
+}
+
+#[tauri::command]
+async fn check_update(handle: AppHandle) -> Result<Option<update::Update>, String> {
+    let current = handle.package_info().version.to_string();
+    tauri::async_runtime::spawn_blocking(move || update::check(&current)).await.map_err(|e| e.to_string())?
+}
+
+/// Windows: download the new installer and start it, then quit so it can replace the files.
+#[tauri::command]
+async fn apply_update(handle: AppHandle, app: State<'_, App>, update: update::Update) -> Result<(), String> {
+    let dir = app.data.join("update");
+    tauri::async_runtime::spawn_blocking(move || update::download_and_run(&update, &dir)).await.map_err(|e| e.to_string())??;
+    handle.exit(0);
+    Ok(())
 }
 
 #[tauri::command]
@@ -173,7 +189,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![info, discover, scan, refresh, install, play, play_dos])
+        .invoke_handler(tauri::generate_handler![info, check_update, apply_update, discover, scan, refresh, install, play, play_dos])
         .run(tauri::generate_context!())
         .expect("error while running DOS Library");
 }

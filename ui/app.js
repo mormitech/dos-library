@@ -186,9 +186,41 @@ document.body.addEventListener('change', e => {
   }
 });
 
+/* ---------- updates ---------- */
+let upd = null;
+function showUpdate() {
+  const win = st.info.platform === 'windows';
+  $('#update').hidden = false;
+  $('#update').innerHTML = `<span>DOS Library <b>${esc(upd.version)}</b> is available.</span><a href="#" data-url="${esc(upd.page)}">What's new</a><span class="sp"></span><button id="doupd">${win ? 'Update now' : 'Download'}</button><button id="later" class="ghost">Later</button>`;
+}
+async function checkUpdate(manual) {
+  const s = $('#updstate');
+  if (manual) s.textContent = '· checking…';
+  try {
+    upd = await invoke('check_update');
+    if (upd) { showUpdate(); s.textContent = manual ? `· version ${upd.version} is available` : ''; }
+    else s.textContent = manual ? '· you have the latest version' : '';
+  } catch (e) { s.textContent = manual ? `· couldn't check: ${e}` : ''; }
+}
+$('#chk').onclick = e => { e.preventDefault(); checkUpdate(true) };
+document.addEventListener('click', async e => {
+  if (e.target.id === 'later') { $('#update').hidden = true; return }
+  if (e.target.id !== 'doupd' || !upd) return;
+  if (st.info.platform === 'windows') {
+    e.target.disabled = true;
+    e.target.textContent = 'Downloading…';
+    try { await invoke('apply_update', { update: upd }) }
+    catch (err) { e.target.disabled = false; e.target.textContent = 'Update now'; $('#updstate').textContent = `· update failed: ${err}` }
+  } else {
+    window.__TAURI__.opener.openUrl(upd.asset_url);
+  }
+});
+
 /* ---------- start ---------- */
 (async () => {
   st.info = await invoke('info');
+  $('#ver').textContent = 'DOS Library ' + await window.__TAURI__.app.getVersion();
+  checkUpdate(false);
   $('#engdir').textContent = st.info.engines_dir;
   $('#gamedir').textContent = st.info.games_dir;
   const found = await invoke('discover').catch(() => []);

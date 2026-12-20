@@ -88,3 +88,9 @@ code { color: #c9d6ff; font-size: 12px; }
 .eb.on .ico { background: var(--blue); }
 .eb.on i { color: #8fb2ff; }
 .strip .opts { flex: 1 1 auto; }
+
+.upd { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #1a2542; border: 1px solid var(--blue); border-radius: 10px; padding: 12px 16px; margin: 0 0 14px; }
+.upd b { color: #fff; }
+.upd .sp { flex: 1 1 auto; }
+.upd a { color: #8fb2ff; }
+#chk { color: #8fb2ff; }
