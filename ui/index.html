@@ -14,23 +14,32 @@
   <input id="q" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off">
   <div id="glist" class="glist"></div>
   <div class="sidefoot">
-    <button id="doupd" class="updbtn" hidden></button>
-    <div class="vrow"><span id="ver"></span><span class="links"><a href="#" id="folderlink">Folder</a><a href="#" id="chk">Check for updates</a></span></div>
-    <div id="updstate" class="us"></div>
+    <div id="updrail" class="updrail" hidden></div>
+    <div class="frow">
+      <button id="settingsbtn" class="setbtn" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Settings</button>
+      <button id="chk" class="iconbtn" type="button" title="Check for updates" aria-label="Check for updates"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 01-15.5 6.2M3 12A9 9 0 0118.5 5.8"/><path d="M21 4v5h-5M3 20v-5h5"/></svg></button>
+    </div>
+    <div id="vchip" class="vchip"></div>
   </div>
 </nav>
 <main id="main">
-  <div id="folder" class="panel" hidden>
-    <h2>Games folder</h2>
-    <p class="sub">Pick the folder that has one sub-folder per game. Your original folder is never changed.</p>
+  <div id="settings" class="panel" hidden>
+    <h1 class="ph">Settings</h1>
+    <h3>Games</h3>
+    <label class="fl" for="dir">Games folder</label>
     <div class="bar">
       <select id="found" aria-label="Folders found on this computer" hidden></select>
       <input id="dir" type="text" spellcheck="false" autocomplete="off" placeholder="Folder with one sub-folder per game">
       <button id="browse" class="ghost">Browse…</button>
-      <button id="scan">Scan</button>
     </div>
+    <div class="bar"><button id="scan">Scan folder</button><span class="sub">Your original folder is never changed.</span></div>
     <p id="hint" class="hint" hidden></p>
-    <p class="foot">Engines go to <code id="engdir"></code>; game data is copied to <code id="gamedir"></code> for them. DOSBox runs the games from their own folders.</p>
+    <h3>Storage</h3>
+    <div class="fl">Engines are installed to</div><div class="ro" id="engdir"></div>
+    <div class="fl">Game data for remakes is copied to</div><div class="ro" id="gamedir"></div>
+    <p class="foot">DOSBox runs the games from their own folders.</p>
+    <h3>Updates</h3>
+    <div id="updset"></div>
   </div>
   <div id="detail"><p class="big">Looking for your DOS games…</p></div>
 </main>

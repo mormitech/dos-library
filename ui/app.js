@@ -128,9 +128,10 @@ function paint() {
   $('#glist').innerHTML = (rd.length ? `<div class="gh"><span>READY TO PLAY</span><span>${rd.length}</span></div>${rd.map(item).join('')}` : '')
     + (nr.length ? `<div class="gh"><span>NOT INSTALLED</span><span>${nr.length}</span></div>${nr.map(item).join('')}` : '')
     + (!shown.length && st.rows.length ? '<p class="empty small">Nothing matches.</p>' : '');
-  $('#folder').hidden = st.view !== 'folder';
-  $('#detail').hidden = st.view === 'folder';
-  if (st.view === 'folder') return;
+  $('#settings').hidden = st.view !== 'settings';
+  $('#detail').hidden = st.view === 'settings';
+  $('#settingsbtn').classList.toggle('on', st.view === 'settings');
+  if (st.view === 'settings') return;
   let r = row(st.sel);
   if (!r) { r = (shown.find(ready) || shown[0] || all[0]); if (r) st.sel = r.key }
   if (!r) { $('#detail').innerHTML = st.rows.length ? '' : '<p class="empty">No games found yet. Open <b>Folder</b> to choose where your DOS games are.</p>'; return }
@@ -148,7 +149,7 @@ function paint() {
 
 /* ---------- events ---------- */
 $('#scan').onclick = scan;
-$('#folderlink').onclick = e => { e.preventDefault(); st.view = st.view === 'folder' ? 'game' : 'folder'; paint() };
+$('#settingsbtn').onclick = () => { st.view = st.view === 'settings' ? 'game' : 'settings'; paint() };
 $('#q').oninput = e => { st.q = e.target.value.trim().toLowerCase(); paint() };
 $('#dir').onkeydown = e => { if (e.key === 'Enter') scan() };
 $('#found').onchange = e => { $('#dir').value = e.target.value; scan() };
@@ -184,36 +185,65 @@ document.body.addEventListener('change', e => {
 });
 
 /* ---------- updates ---------- */
-let upd = null;
-function showUpdate() {
-  const b = $('#doupd');
-  b.hidden = false;
-  b.textContent = (st.info.platform === 'windows' ? 'Update to ' : 'Download ') + upd.version;
+let upd = null, ver = '', checked = null;
+const US = { state: 'idle' }; // idle | checking | update | latest | error
+const DOWN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
+const TICK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const win = () => st.info && st.info.platform === 'windows';
+function ago() {
+  if (!checked) return 'Not checked yet';
+  const m = Math.round((Date.now() - checked) / 60000);
+  return m < 1 ? 'Checked just now' : m < 60 ? `Checked ${m} min ago` : `Checked ${Math.round(m / 60)} h ago`;
+}
+function renderUpdate() {
+  const rail = $('#updrail'), chip = $('#vchip'), set = $('#updset'), s = US.state;
+  const btn = `<button type="button" class="doupd upbtn">${win() ? DOWN + 'Update now' : DOWN + 'Download'}</button>`;
+  if (s === 'update') {
+    rail.hidden = false;
+    rail.innerHTML = `<div class="ut"><span class="dot"></span>Update available</div><div class="us2">DOSlib ${esc(upd.version)} · you have ${esc(ver)}</div>${btn}`;
+  } else rail.hidden = true;
+  chip.innerHTML = s === 'latest' ? `<span class="okchip">${TICK}Up to date</span>`
+    : s === 'checking' ? '<span class="dim">Checking…</span>'
+    : `<span class="dim">DOSlib ${esc(ver)}</span>`;
+  const chk = '<button type="button" class="ghost chkbtn">';
+  set.innerHTML = s === 'update'
+    ? `<div class="ucard up"><div class="ub"><b>Version ${esc(upd.version)} is available</b><span>You have ${esc(ver)}. <a href="#" data-url="${esc(upd.page)}">What's new</a></span></div>${btn}</div>`
+    : s === 'latest'
+    ? `<div class="ucard ok"><span class="tk">${TICK}</span><div class="ub"><b>DOSlib is up to date</b><span>Version ${esc(ver)} · ${ago().toLowerCase()}</span></div>${chk}Check again</button></div>`
+    : s === 'error'
+    ? `<div class="ucard"><div class="ub"><b>Couldn't check for updates</b><span>${esc(US.msg || '')}</span></div>${chk}Try again</button></div>`
+    : `<div class="ucard"><div class="ub"><b>DOSlib ${esc(ver)}</b><span>${s === 'checking' ? 'Checking…' : esc(ago())}</span></div>${chk}Check for updates</button></div>`;
 }
 async function checkUpdate(manual) {
-  const s = $('#updstate');
-  if (manual) s.textContent = 'Checking…';
+  if (manual) { US.state = 'checking'; renderUpdate(); }
   try {
     upd = await invoke('check_update');
-    if (upd) { showUpdate(); s.textContent = manual ? `Version ${upd.version} is available.` : '' }
-    else s.textContent = manual ? 'You have the latest version.' : '';
-  } catch (e) { s.textContent = manual ? `Couldn't check: ${e}` : ''; }
+    checked = Date.now();
+    US.state = upd ? 'update' : 'latest';
+  } catch (e) {
+    US.state = manual ? 'error' : 'idle'; US.msg = String(e);
+  }
+  renderUpdate();
+  if (US.state === 'latest') setTimeout(() => { if (US.state === 'latest') { US.state = 'idle'; renderUpdate() } }, 8000);
 }
-$('#chk').onclick = e => { e.preventDefault(); checkUpdate(true) };
-$('#doupd').onclick = async e => {
-  if (!upd) return;
-  const b = e.currentTarget;
-  if (st.info.platform === 'windows') {
-    b.disabled = true; b.textContent = 'Downloading…';
+$('#chk').onclick = () => checkUpdate(true);
+document.addEventListener('click', async e => {
+  if (e.target.closest('.chkbtn')) { checkUpdate(true); return }
+  const b = e.target.closest('.doupd');
+  if (!b || !upd) return;
+  e.preventDefault();
+  if (win()) {
+    document.querySelectorAll('.doupd').forEach(x => { x.disabled = true; x.textContent = 'Downloading…' });
     try { await invoke('apply_update', { update: upd }) }
-    catch (err) { b.disabled = false; showUpdate(); $('#updstate').textContent = `Update failed: ${err}` }
+    catch (err) { US.state = 'error'; US.msg = `Update failed: ${err}`; renderUpdate() }
   } else window.__TAURI__.opener.openUrl(upd.asset_url);
-};
+});
 
 /* ---------- start ---------- */
 (async () => {
   st.info = await invoke('info');
-  $('#ver').textContent = 'DOSlib ' + await window.__TAURI__.app.getVersion();
+  ver = await window.__TAURI__.app.getVersion();
+  renderUpdate();
   checkUpdate(false);
   $('#engdir').textContent = st.info.engines_dir;
   $('#gamedir').textContent = st.info.games_dir;
@@ -228,7 +258,7 @@ $('#doupd').onclick = async e => {
     if ($('#found').querySelector(`option[value="${CSS.escape(start)}"]`)) $('#found').value = start;
     scan();
   } else {
-    st.view = 'folder';
+    st.view = 'settings';
     $('#hint').hidden = false;
     $('#hint').textContent = `No DOS games folder found automatically. Choose one with Browse…: the folder with one sub-folder per game. ${st.info.remakes} games have a remake or source port.`;
     paint();
