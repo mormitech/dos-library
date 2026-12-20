@@ -615,7 +615,7 @@ fn pump(mut r: impl std::io::Read, log: Log) {
     let mut buf = [0u8; 4096];
     let mut line: Vec<u8> = Vec::new();
     let mut last = -1i32;
-    let mut emit = |line: &mut Vec<u8>, last: &mut i32| {
+    let emit = |line: &mut Vec<u8>, last: &mut i32| {
         let text = String::from_utf8_lossy(line).into_owned();
         line.clear();
         if let Some(p) = percent(&text) {
