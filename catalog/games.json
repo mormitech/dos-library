@@ -1116,117 +1116,6 @@
         "warn": "Widescreen build of dethrace by mormitech, in software rendering mode (no OpenGL). Not part of dethrace itself; its widened cockpit pictures are from TRPB's dethrace-slop-pack (AI-generated art, GPL-3).",
         "options": [
           {
-            "id": "resolution",
-            "type": "choice",
-            "label": "Resolution",
-            "default": "screen",
-            "choices": [
-              {
-                "value": "screen",
-                "label": "This screen ({screen_width}x{screen_height})",
-                "args": [
-                  "--width={screen_width}",
-                  "--height={screen_height}"
-                ]
-              },
-              {
-                "value": "3440x1440",
-                "label": "3440x1440 (21:9)",
-                "args": [
-                  "--width=3440",
-                  "--height=1440"
-                ]
-              },
-              {
-                "value": "2560x1080",
-                "label": "2560x1080 (21:9)",
-                "args": [
-                  "--width=2560",
-                  "--height=1080"
-                ]
-              },
-              {
-                "value": "5120x2160",
-                "label": "5120x2160 (21:9)",
-                "args": [
-                  "--width=5120",
-                  "--height=2160"
-                ]
-              },
-              {
-                "value": "1920x1080",
-                "label": "1920x1080 (16:9)",
-                "args": [
-                  "--width=1920",
-                  "--height=1080"
-                ]
-              },
-              {
-                "value": "2560x1440",
-                "label": "2560x1440 (16:9)",
-                "args": [
-                  "--width=2560",
-                  "--height=1440"
-                ]
-              },
-              {
-                "value": "3840x2160",
-                "label": "3840x2160 (16:9)",
-                "args": [
-                  "--width=3840",
-                  "--height=2160"
-                ]
-              },
-              {
-                "value": "2560x1600",
-                "label": "2560x1600 (16:10)",
-                "args": [
-                  "--width=2560",
-                  "--height=1600"
-                ]
-              },
-              {
-                "value": "640x480",
-                "label": "640x480 (4:3, original)",
-                "args": [
-                  "--width=640",
-                  "--height=480"
-                ]
-              }
-            ]
-          },
-          {
-            "id": "detail",
-            "type": "choice",
-            "label": "Picture detail",
-            "default": "hires",
-            "choices": [
-              {
-                "value": "hires",
-                "label": "High (640x480 art, 21:9 cockpit)",
-                "args": [
-                  "-hires"
-                ]
-              },
-              {
-                "value": "low",
-                "label": "Low (320x200, the original DOS look)",
-                "args": [
-                  "--lowres"
-                ]
-              }
-            ]
-          },
-          {
-            "id": "fullscreen",
-            "type": "bool",
-            "label": "Full screen",
-            "default": true,
-            "args": [
-              "--full-screen"
-            ]
-          },
-          {
             "id": "controls",
             "type": "choice",
             "label": "Keys",
@@ -1311,7 +1200,11 @@
           {
             "args": [
               "--dir",
-              "{game}"
+              "{game}",
+              "-hires",
+              "--width={screen_width}",
+              "--height={screen_height}",
+              "--full-screen"
             ]
           }
         ],

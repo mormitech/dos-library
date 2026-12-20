@@ -960,11 +960,14 @@ mod tests {
         assert!(s.args.contains(&"--width=3440".to_string()) && s.args.contains(&"--height=1440".to_string()), "{:?}", s.args);
         assert!(s.args.contains(&"-hires".to_string()) && !s.args.contains(&"--opengl".to_string()), "{:?}", s.args);
 
-        let mut opts = BTreeMap::new();
-        opts.insert("resolution".to_string(), serde_json::json!("2560x1080"));
-        opts.insert("detail".to_string(), serde_json::json!("low"));
-        let s = prepare_play(&e, &cat, &rows[0], "dethrace_wide", 0, &opts, &screen, &|_| {}).unwrap();
-        assert!(s.args.contains(&"--width=2560".to_string()) && s.args.contains(&"--lowres".to_string()), "{:?}", s.args);
+        // Always full screen at the screen's own size and shape; the only setting left is the keys.
+        assert!(s.args.contains(&"--full-screen".to_string()), "{:?}", s.args);
+        let carma = cat.games.iter().find(|g| g.id == "carma").unwrap();
+        let alt = carma.alts.iter().find(|a| a.engine == "dethrace_wide").unwrap();
+        let ids: Vec<String> = alt.options.as_ref().unwrap().iter().map(|o| match o {
+            GameOption::Bool { id, .. } | GameOption::Choice { id, .. } => id.clone(),
+        }).collect();
+        assert_eq!(ids, ["controls"]);
     }
 
     #[test]
