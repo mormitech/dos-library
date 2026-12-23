@@ -1,7 +1,7 @@
 {
   "name": "dos-library",
   "private": true,
-  "version": "1.5.19",
+  "version": "1.5.20",
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",
