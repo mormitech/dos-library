@@ -1,6 +1,6 @@
 [package]
 name = "dos-library"
-version = "1.5.18"
+version = "1.5.19"
 description = "Finds your DOS games and runs them with open-source remakes or DOSBox"
 license = "MIT"
 edition = "2021"
