@@ -883,6 +883,15 @@
                 ]
               }
             ]
+          },
+          {
+            "id": "developer",
+            "type": "bool",
+            "label": "Developer mode (roster, MCP server, quick start)",
+            "default": false,
+            "args": [
+              "--developer"
+            ]
           }
         ],
         "launch": [

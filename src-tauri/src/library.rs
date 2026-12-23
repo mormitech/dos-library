@@ -989,7 +989,13 @@ mod tests {
         let ids: Vec<String> = alt.options.as_ref().unwrap().iter().map(|o| match o {
             GameOption::Bool { id, .. } | GameOption::Choice { id, .. } => id.clone(),
         }).collect();
-        assert_eq!(ids, ["controls"]);
+        assert_eq!(ids, ["controls", "developer"]);
+        // developer mode is off unless it is switched on
+        assert!(!s.args.contains(&"--developer".to_string()), "{:?}", s.args);
+        let mut dev = BTreeMap::new();
+        dev.insert("developer".to_string(), serde_json::json!(true));
+        let s = prepare_play(&e, &cat, &rows[0], "dethrace_wide", 0, &dev, &screen, &|_| {}).unwrap();
+        assert!(s.args.contains(&"--developer".to_string()), "{:?}", s.args);
     }
 
     #[test]
