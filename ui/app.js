@@ -6,7 +6,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function load0(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
-const st = { info: null, rows: [], q: '', sel: load0('sel', ''), view: 'game', busy: {}, prog: {}, logs: {}, eng: {} };
+const st = { info: null, rows: [], q: '', sel: load0('sel', ''), view: 'game', busy: {}, prog: {}, logs: {}, eng: {}, vers: {}, pick: {} };
 
 /* per-game choices, kept on this computer */
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
@@ -64,7 +64,12 @@ async function busy(key, fn, what) {
 }
 
 const row = key => st.rows.find(r => r.key === key);
-const install = key => { const r = row(key); st.logs[key] = ''; return busy(key, () => invoke('install', { key, engine: engineOf(r).id }), 'install') };
+const install = key => {
+  const r = row(key), id = engineOf(r).id, c = st.vers[id];
+  // not installed yet: the version in the selector is the one to install
+  if (c?.versions?.length > 1 && c.installed == null) return updateEngine(key, id, pickOf(id));
+  st.logs[key] = ''; return busy(key, () => invoke('install', { key, engine: id }), 'install').then(() => { delete st.vers[id]; paint() });
+};
 const play = (key, index) => {
   const r = row(key), v = engineOf(r);
   st.logs[key] = '';
@@ -76,17 +81,35 @@ const playDos = key => { const r = row(key); st.logs[key] = ''; return busy(key,
 async function checkEngines(key) {
   if (st.eng[key]?.busy) return;
   st.eng[key] = { busy: true }; paint();
-  try { st.eng[key] = { list: await invoke('check_engines', { key }) } }
+  try {
+    const list = await invoke('check_engines', { key });
+    for (const x of list) st.vers[x.id] = x;
+    st.eng[key] = { list };
+  }
   catch (e) { st.eng[key] = { error: String(e) } }
   paint();
 }
-async function updateEngine(key, id) {
+/* the versions of an engine: asked once, when the engine is first shown */
+async function loadVersions(key, id) {
+  if (st.vers[id]) return;
+  const mine = st.vers[id] = { busy: true };
+  let c;
+  try { c = await invoke('engine_versions', { key, engine: id }) } catch (e) { c = { state: 'error', message: String(e) } }
+  if (st.vers[id] === mine) { st.vers[id] = c; paint() }
+}
+/* the version chosen in the selector: the installed one until another is chosen */
+function pickOf(id) {
+  const c = st.vers[id], p = st.pick[id];
+  return c.versions.includes(p) ? p : c.installed ?? c.latest;
+}
+async function updateEngine(key, id, version) {
   if (st.busy[key]) return;
   st.logs[key] = '';
-  await busy(key, () => invoke('update_engine', { key, engine: id }), 'install');
+  await busy(key, () => invoke('update_engine', { key, engine: id, version: version ?? null }), 'install');
   // An engine can serve several games: what was found out before no longer holds
-  st.eng = {};
-  checkEngines(key);
+  const checked = st.eng[key];
+  st.eng = {}; st.vers = {}; delete st.pick[id];
+  if (checked) checkEngines(key); else paint();
 }
 
 /* ---------- render ---------- */
@@ -169,6 +192,18 @@ function engineCell(r) {
   return `<div class="ebs">${btns}</div> <a class="page" data-url="${esc(v.page)}" title="Project page">↗</a>`;
 }
 
+/* which version of the selected engine to use */
+function versionCell(r) {
+  const v = engineOf(r), c = v && st.vers[v.id];
+  if (!v || !(c?.versions?.length > 1)) return '';
+  const k = esc(r.key), id = esc(v.id), off = st.busy[r.key] ? ' disabled' : '', cur = pickOf(v.id), have = c.installed;
+  const opt = x => `<option value="${esc(x)}"${x === cur ? ' selected' : ''}>${esc(x || 'unknown')}${x === c.latest ? ' (latest)' : ''}</option>`;
+  // an installed version that is no longer on the release page
+  const own = have != null && !c.versions.includes(have) ? opt(have) : '';
+  const go = have != null && cur !== have ? `<button type="button" class="upbtn" data-a="setver" data-k="${k}" data-id="${id}"${off}>Install ${esc(cur)}</button><span class="f">You have ${esc(have || 'an unknown version')}</span>` : '';
+  return `<div class="ctl"><label class="lbl" for="ver">Version</label><div class="eng"><select id="ver" data-ver="${id}"${off}>${own}${c.versions.map(opt).join('')}</select>${go}</div></div>`;
+}
+
 const remake = r => r.engines.some(v => !v.dosbox);
 
 function paint() {
@@ -194,11 +229,13 @@ function paint() {
     <div class="gbody">
       <div class="gtop">${actions(r)}<span class="chip ${s}">${v ? LABEL[s] : ''}</span><span class="meta">${esc(r.folder)}${r.sub ? ' / ' + esc(r.sub) : ''} · ${r.game_id ? r.engines.length + ' way' + (r.engines.length > 1 ? 's' : '') + ' to play' : 'Unknown game'}</span></div>
       <div class="ctl"><span class="lbl">Play with</span><div class="eng">${engineCell(r)}</div></div>
+      ${versionCell(r)}
       ${options(r)}
       ${engineUpdates(r)}
       ${v?.notes.length ? `<p class="desc">${v.notes.map(esc).join(' ')}</p>` : ''}
       ${st.logs[r.key] ? `<div class="log" data-log="${esc(r.key)}">${esc(st.logs[r.key])}</div>` : ''}
     </div></section>`;
+  if (v && !st.busy[r.key]) loadVersions(r.key, v.id);
 }
 
 /* ---------- events ---------- */
@@ -226,10 +263,12 @@ document.body.addEventListener('click', e => {
   else if (b.dataset.a === 'dos') playDos(k);
   else if (b.dataset.a === 'engcheck') checkEngines(k);
   else if (b.dataset.a === 'engup') updateEngine(k, b.dataset.id);
+  else if (b.dataset.a === 'setver') updateEngine(k, b.dataset.id, pickOf(b.dataset.id));
 });
 document.body.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.engine) { save('engine.' + t.dataset.engine, t.value); paint(); return }
+  if (t.dataset.ver) { st.pick[t.dataset.ver] = t.value; paint(); $('#ver')?.focus(); return }
   if (t.dataset.prog) { save('prog.' + t.dataset.prog, t.value); return }
   if (t.dataset.speed) { const r = row(t.dataset.speed); save('speed.' + (r.game_id || r.key), t.value); return }
   if (t.dataset.o) {

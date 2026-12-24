@@ -443,7 +443,8 @@ pub fn ensure_engine(env: &Env, cat: &Catalog, id: &str, log: Log) -> Result<Pat
     run_script(env, &engine_script(env, id, e, b)?, log)?;
     let exe = env.installed_engine(id, e).ok_or_else(|| format!("{} was downloaded but its program wasn't found", e.name))?;
     if let Some(r) = engines::known(b) {
-        let _ = engines::remember(&env.engines_dir, id, Release { at: engines::now(), ..r });
+        let pinned = engines::load(&env.engines_dir).get(id).is_some_and(|x| x.pinned && x.url == r.url);
+        let _ = engines::remember(&env.engines_dir, id, Release { at: engines::now(), pinned, ..r });
     }
     Ok(exe)
 }
@@ -476,6 +477,7 @@ pub fn upgrade(env: &Env, cat: &Catalog, found: &[Found], id: &str, new: &Releas
     }
     let done = run_script(env, &script, log).and_then(|_| match env.engine_exe(id, Some(b)).exists() {
         true => Ok(()),
+        false if new.pinned => Err(format!("version {} is packed differently; DOSlib can't install it", new.version)),
         false => Err("the new version is packed differently; it needs a newer DOSlib".to_string()),
     });
     if let Err(m) = done {
@@ -1119,6 +1121,30 @@ mod tests {
         assert!(has(&row(&e, &cat, &rows[0])));
         assert_eq!(start(&opts), asan);
         assert_eq!(start(&BTreeMap::new()), exe);
+    }
+
+    /// Really downloads and switches versions: `cargo test real_versions -- --ignored --nocapture`
+    #[cfg(target_os = "macos")]
+    #[test]
+    #[ignore]
+    fn real_versions() {
+        let (t, cat, rows, _) = carma();
+        let e = env(t.path(), Platform::MacOS);
+        let id = "dethrace_wide";
+        fs::create_dir_all(&e.temp).unwrap();
+        fs::create_dir_all(&e.engines_dir).unwrap();
+        for v in [None, Some("1.0.0"), Some("1.0.36"), None] {
+            let now = engines::overlay(&cat, &e.engines_dir, e.platform);
+            let new = engines::choose(engines::available(now.engine(id), e.platform).unwrap(), v).unwrap();
+            upgrade(&e, &now, &rows, id, &new, &|_| {}).unwrap();
+            let now = engines::overlay(&cat, &e.engines_dir, e.platform);
+            let c = engines::check(&e, &now, id);
+            let exe = e.installed_engine(id, now.engine(id)).unwrap();
+            let has = String::from_utf8_lossy(&fs::read(exe).unwrap()).contains(&format!("v{}", new.version));
+            println!("{:?}: {} installed {:?}, {} of {:?}, its program says so: {has}", v, now.engine(id).name, c.installed, c.state, c.latest);
+            assert_eq!(c.installed.as_deref(), Some(new.version.as_str()));
+            assert!(v.is_none_or(|v| v == new.version));
+        }
     }
 
     /// Replacing an engine, with a download from a local file.

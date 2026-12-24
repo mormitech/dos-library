@@ -27,6 +27,9 @@ pub struct Release {
     pub stamp: String,
     /// When it was installed (seconds since 1970).
     pub at: u64,
+    /// An older version the user chose: it stays, also when a later DOSlib knows a newer one.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub pinned: bool,
 }
 
 pub type Records = BTreeMap<String, Release>;
@@ -133,8 +136,8 @@ fn stem(asset: &str) -> &str {
     asset.rsplit_once('.').map_or(asset, |x| x.0)
 }
 
-/// The newest release in a list of releases that has the engine's file for this platform.
-fn newest(json: &str, r: &Repo, b: &EngineBuild) -> Result<Release, String> {
+/// The releases in a list of releases that have the engine's file for this platform, newest first; never empty.
+fn all(json: &str, r: &Repo, b: &EngineBuild) -> Result<Vec<Release>, String> {
     let list: serde_json::Value = serde_json::from_str(json).map_err(|_| "the release page gave no usable answer")?;
     let list = list.as_array().ok_or("the release page gave no usable answer")?;
     let current = split_tag(&r.tag);
@@ -145,7 +148,7 @@ fn newest(json: &str, r: &Repo, b: &EngineBuild) -> Result<Release, String> {
         Some(x) => Regex::new(&x.pattern).map_err(|e| e.to_string())?,
         None => asset_pattern(&r.asset, current.as_ref().map(|c| c.1.as_str())),
     };
-    let mut best: Option<Release> = None;
+    let mut found: Vec<Release> = Vec::new();
     for x in list {
         let tag = text(&x["tag_name"]);
         let version = match (&current, split_tag(&tag)) {
@@ -162,26 +165,31 @@ fn newest(json: &str, r: &Repo, b: &EngineBuild) -> Result<Release, String> {
         if !url.starts_with(&r.downloads) || url.contains(['\'', '"', ' ', '\n']) {
             continue;
         }
-        if best.as_ref().is_some_and(|b| compare(&version, &b.version).is_le()) {
-            continue;
-        }
         let stamp = [&a["updated_at"], &a["created_at"]].iter().map(|v| text(v)).find(|s| !s.is_empty()).unwrap_or_default();
         let old = current.as_ref().map_or("", |c| c.1.as_str());
         let pairs = [(stem(&r.asset), stem(&name)), (old, version.as_str())];
-        best = Some(Release {
+        found.push(Release {
             exe: swap(&b.exe, &pairs),
             find: swap(&b.find, &pairs),
             version: if version.is_empty() { version_in(&name).unwrap_or_else(|| stamp.chars().take(10).collect()) } else { version },
             url,
             stamp,
-            at: 0,
+            ..Release::default()
         });
     }
-    if best.is_none() && list.len() >= 100 {
-        // A busy page shared by many projects: the known release is older than all of these, and none of them is this project's
-        best = known(b);
+    found.sort_by(|a, b| compare(&b.version, &a.version));
+    found.dedup_by(|a, b| a.version == b.version);
+    if current.is_none() {
+        found.truncate(1); // a rolling release has only its present build
     }
-    best.ok_or_else(|| "no release with a download for this system was found".into())
+    if found.is_empty() && list.len() >= 100 {
+        // A busy page shared by many projects: the known release is older than all of these, and none of them is this project's
+        found.extend(known(b));
+    }
+    if found.is_empty() {
+        return Err("no release with a download for this system was found".into());
+    }
+    Ok(found)
 }
 
 /// The newest version named on a project's own page.
@@ -191,7 +199,7 @@ fn newest_on_page(text: &str, pattern: &str, b: &EngineBuild) -> Result<Release,
     let re = Regex::new(pattern).map_err(|e| e.to_string())?;
     let new = re.captures_iter(text).map(|c| c[1].to_string()).max_by(|a, b| compare(a, b)).ok_or("the release page names no version")?;
     let pairs = [(old.as_str(), new.as_str())];
-    Ok(Release { url: url.replace(&old, &new), exe: swap(&b.exe, &pairs), find: swap(&b.find, &pairs), version: new.clone(), stamp: String::new(), at: 0 })
+    Ok(Release { url: url.replace(&old, &new), exe: swap(&b.exe, &pairs), find: swap(&b.find, &pairs), version: new.clone(), ..Release::default() })
 }
 
 /// The release the catalog (or what was laid over it) names.
@@ -201,7 +209,7 @@ pub fn known(b: &EngineBuild) -> Option<Release> {
         Some(r) => split_tag(&r.tag).map(|t| t.1).or_else(|| version_in(&r.asset)),
         None => version_in(&url),
     };
-    Some(Release { version: version.unwrap_or_default(), url, exe: b.exe.clone(), find: b.find.clone(), stamp: String::new(), at: 0 })
+    Some(Release { version: version.unwrap_or_default(), url, exe: b.exe.clone(), find: b.find.clone(), ..Release::default() })
 }
 
 fn rolling(url: &str) -> bool {
@@ -242,15 +250,16 @@ pub fn overlay(cat: &Catalog, engines_dir: &Path, p: Platform) -> Catalog {
     let mut cat = cat.clone();
     for (id, r) in load(engines_dir) {
         let Some(e) = cat.engines.get_mut(&id) else { continue };
-        if e.build(p).and_then(known).is_some_and(|k| r.url != k.url && newer(&r, &k)) {
+        if e.build(p).and_then(known).is_some_and(|k| r.url != k.url && (r.pinned || newer(&r, &k))) {
             apply(e, &r, p);
         }
     }
     cat
 }
 
-/// Ask the engine's release page for its newest release.
-pub fn latest(e: &Engine, p: Platform) -> Result<Release, String> {
+/// Ask the engine's release page for its releases, newest first; never empty. A page that isn't a list of
+/// GitHub-like releases only tells the newest.
+pub fn available(e: &Engine, p: Platform) -> Result<Vec<Release>, String> {
     let b = e.build(p).ok_or("no download for this system")?;
     let url = b.url.as_deref().ok_or("no download for this system")?;
     let get = |u: &str| {
@@ -262,10 +271,17 @@ pub fn latest(e: &Engine, p: Platform) -> Result<Release, String> {
         }
     };
     if let Some(l) = &e.latest {
-        return newest_on_page(&get(&l.page)?, &l.pattern, b);
+        return Ok(vec![newest_on_page(&get(&l.page)?, &l.pattern, b)?]);
     }
     let r = repo(url).ok_or("this engine's page can't be checked automatically")?;
-    newest(&get(&r.api)?, &r, b)
+    all(&get(&r.api)?, &r, b)
+}
+
+/// One of the available releases: the newest, or the version the user chose.
+pub fn choose(mut list: Vec<Release>, version: Option<&str>) -> Result<Release, String> {
+    let Some(v) = version else { return Ok(list.swap_remove(0)) };
+    let i = list.iter().position(|r| r.version == v).ok_or_else(|| format!("version {v} isn't available for this system"))?;
+    Ok(Release { pinned: i > 0, ..list.swap_remove(i) })
 }
 
 /// What a check found out about one engine.
@@ -278,6 +294,8 @@ pub struct Check {
     pub state: &'static str,
     pub installed: Option<String>,
     pub latest: Option<String>,
+    /// Every version that can be installed, newest first.
+    pub versions: Vec<String>,
     pub message: Option<String>,
 }
 
@@ -309,7 +327,7 @@ pub fn is_own(env: &Env, id: &str, e: &Engine) -> bool {
 
 pub fn check(env: &Env, cat: &Catalog, id: &str) -> Check {
     let e = cat.engine(id);
-    let mut c = Check { id: id.into(), name: e.name.clone(), state: "manual", installed: None, latest: None, message: None };
+    let mut c = Check { id: id.into(), name: e.name.clone(), state: "manual", installed: None, latest: None, versions: vec![], message: None };
     if is_own(env, id, e) {
         c.state = "own";
         return c;
@@ -317,10 +335,11 @@ pub fn check(env: &Env, cat: &Catalog, id: &str) -> Check {
     let Some(b) = e.build(env.platform).filter(|b| b.kind != Kind::Manual) else { return c };
     let have = installed(env, id, b);
     c.installed = have.as_ref().map(|h| h.version.clone());
-    match latest(e, env.platform) {
-        Ok(new) => {
-            c.state = judge(have.as_ref(), &new);
-            c.latest = Some(new.version);
+    match available(e, env.platform) {
+        Ok(list) => {
+            c.state = judge(have.as_ref(), &list[0]);
+            c.latest = Some(list[0].version.clone());
+            c.versions = list.into_iter().map(|r| r.version).collect();
         }
         Err(m) => {
             c.state = "error";
@@ -394,7 +413,7 @@ mod tests {
     }
 
     fn find(json: &str, b: &EngineBuild) -> Result<Release, String> {
-        newest(json, &repo(b.url.as_deref().unwrap()).unwrap(), b)
+        choose(all(json, &repo(b.url.as_deref().unwrap()).unwrap(), b)?, None)
     }
 
     #[test]
@@ -423,6 +442,21 @@ mod tests {
         assert!(r.url.ends_with("/v9.0.1/dethrace-v9.0.1-windows-x64.zip"));
         // A download from somewhere else is never taken
         assert!(find(&releases("someone/else", &[("v9.0.1", false, &["dethrace-v9.0.1-windows-x64.zip"])]), &b).is_err());
+    }
+
+    #[test]
+    fn older_versions() {
+        let b = build("dethrace_wide", Platform::Windows);
+        let zip = |v: &str| format!("dethrace-v{v}-windows-x64.zip");
+        let (a, c, d) = (zip("9.0.2"), zip("9.0.10"), zip("9.0.9"));
+        let j = releases("mormitech/dethrace-wide", &[("v9.0.2", false, &[&a]), ("v9.0.10", false, &[&c]), ("v9.0.9", false, &[&d]), ("v9.0.8", false, &["dethrace-v9.0.8-linux-x64.tar.gz"])]);
+        let list = all(&j, &repo(b.url.as_deref().unwrap()).unwrap(), &b).unwrap();
+        assert_eq!(list.iter().map(|r| r.version.as_str()).collect::<Vec<_>>(), ["9.0.10", "9.0.9", "9.0.2"]);
+        let r = choose(list.clone(), Some("9.0.2")).unwrap();
+        assert!(r.pinned && r.url.ends_with("/v9.0.2/dethrace-v9.0.2-windows-x64.zip"));
+        assert_eq!(r.exe.as_deref(), Some("dethrace-v9.0.2-windows-x64/dethrace.exe"));
+        assert!(!choose(list.clone(), Some("9.0.10")).unwrap().pinned && !choose(list.clone(), None).unwrap().pinned);
+        assert!(choose(list, Some("9.0.8")).is_err());
     }
 
     /// Every engine that can be downloaded has a page to ask, and finds its own release there.
@@ -507,6 +541,11 @@ mod tests {
         // A newer DOSlib that knows a newer engine wins
         remember(t.path(), "dethrace_wide", at("0.0.1")).unwrap();
         assert_eq!(overlay(&cat, t.path(), p).engine("dethrace_wide").name, cat.engine("dethrace_wide").name);
+        // but not over an older version the user chose
+        remember(t.path(), "dethrace_wide", Release { pinned: true, ..at("0.0.1") }).unwrap();
+        let o = overlay(&cat, t.path(), p);
+        assert!(o.engine("dethrace_wide").name.contains("0.0.1"));
+        assert!(o.engine("dethrace_wide").build(p).unwrap().exe.as_ref().unwrap().contains("0.0.1"));
     }
 
     #[test]
@@ -532,8 +571,8 @@ mod tests {
             for p in [Platform::Windows, Platform::MacOS] {
                 if e.build(p).is_some_and(|b| b.kind != Kind::Manual) {
                     let have = known(e.build(p).unwrap()).unwrap();
-                    match latest(e, p) {
-                        Ok(r) => println!("{id} {}: have {}, newest {} ({}) {} {:?}", p.key(), have.version, r.version, judge(Some(&have), &r), r.url, r.exe),
+                    match available(e, p) {
+                        Ok(l) => println!("{id} {}: have {}, {} versions, newest {} ({}) {} {:?}", p.key(), have.version, l.len(), l[0].version, judge(Some(&have), &l[0]), l[0].url, l[0].exe),
                         Err(m) => println!("{id} {}: ERROR {m}", p.key()),
                     }
                 }

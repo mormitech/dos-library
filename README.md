@@ -37,10 +37,12 @@ Carmageddon also lists **dethrace wide (software renderer)**: a widescreen build
 
 Every game has a **Check for engine updates** button. It asks the release pages of that game's engines (DOSBox too) for newer versions, and offers Update or Install for each. So a new version of an engine doesn't need a new DOSlib.
 
+**Version** (under "Play with") lists every version of the selected engine that can be installed, the newest marked **(latest)**. Choose one and press Install to go back to an older version or forward again. An older version you chose stays until you choose another or press Update; settings and saved games come along. The list is there for engines with releases on GitHub or Codeberg.
+
 - Engines on GitHub or Codeberg need nothing extra in the catalog: the page, the file for your system and the program in it follow from the download address in `engines.json`. Other projects name their page in `latest` (`page`, and a regex `pattern` whose first group is the version).
 - Downloads only ever come from the project's own release page, the same one the catalog names.
 - The old version is put back if anything goes wrong, and settings and saved games in the engine's folder move to the new one.
-- What was installed is kept in `doslib-engines.json` in the engines folder. A DOSlib that knows a newer version than that uses its own.
+- What was installed is kept in `doslib-engines.json` in the engines folder. A DOSlib that knows a newer version than that uses its own, except over an older version you chose.
 - Engines you installed yourself (system-wide, or set in `engine_paths`) are never changed.
 
 An option of a game can start another program of the engine: `"exe"` in a `bool` option, next to the engine's own program. It is only shown when that program is there.

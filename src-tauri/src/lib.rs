@@ -181,9 +181,24 @@ async fn check_engines(app: State<'_, App>, key: String) -> Result<Vec<engines::
     .map_err(|e| e.to_string())
 }
 
-/// Install the newest release of an engine.
+/// The versions of one engine that can be installed, and the installed one.
 #[tauri::command]
-async fn update_engine(handle: AppHandle, app: State<'_, App>, key: String, engine: String) -> Result<(), String> {
+async fn engine_versions(app: State<'_, App>, key: String, engine: String) -> Result<engines::Check, String> {
+    let f = app.found(&key)?;
+    let (env, cat) = (app.env(), app.cat());
+    tauri::async_runtime::spawn_blocking(move || {
+        if !library::row(&env, &cat, &f).engines.iter().any(|v| v.id == engine) {
+            return Err(format!("{engine} doesn't run this game"));
+        }
+        Ok(engines::check(&env, &cat, &engine))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Install a release of an engine: the newest, or the `version` the user chose.
+#[tauri::command]
+async fn update_engine(handle: AppHandle, app: State<'_, App>, key: String, engine: String, version: Option<String>) -> Result<(), String> {
     let f = app.found(&key)?;
     let (env, cat) = (app.env(), app.cat());
     let found = app.found.lock().unwrap().clone();
@@ -192,7 +207,7 @@ async fn update_engine(handle: AppHandle, app: State<'_, App>, key: String, engi
         if !library::row(&env, &cat, &f).engines.iter().any(|v| v.id == engine) {
             return Err(format!("{engine} doesn't run this game"));
         }
-        let new = engines::latest(cat.engine(&engine), env.platform)?;
+        let new = engines::choose(engines::available(cat.engine(&engine), env.platform)?, version.as_deref())?;
         library::upgrade(&env, &cat, &found, &engine, &new, &log)?;
         // The game's own data, if this engine is new for it
         if engine != DOSBOX {
@@ -274,7 +289,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![info, check_update, apply_update, discover, scan, refresh, install, check_engines, update_engine, play, play_dos])
+        .invoke_handler(tauri::generate_handler![info, check_update, apply_update, discover, scan, refresh, install, check_engines, engine_versions, update_engine, play, play_dos])
         .run(tauri::generate_context!())
         .expect("error while running DOSlib");
 }
