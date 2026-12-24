@@ -887,10 +887,19 @@
           {
             "id": "developer",
             "type": "bool",
-            "label": "Developer mode (roster, MCP server, quick start)",
+            "label": "Developer mode (roster, MCP server)",
             "default": false,
             "args": [
               "--developer"
+            ]
+          },
+          {
+            "id": "quickstart",
+            "type": "bool",
+            "label": "Quick start (skip the menus: random track and car)",
+            "default": false,
+            "args": [
+              "--quickstart"
             ]
           }, {"id": "asan", "type": "bool", "label": "Memory checker (ASAN build: slower, finds the cause of crashes)", "default": false, "exe": "dethrace-asan.exe"}
         ],
