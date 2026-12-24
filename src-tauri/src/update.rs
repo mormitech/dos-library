@@ -53,7 +53,7 @@ pub fn parse(json: &str, current: &str, p: Platform) -> Result<Option<Update>, S
     }))
 }
 
-fn curl() -> Command {
+pub fn curl() -> Command {
     let mut c = Command::new(if cfg!(windows) { "curl.exe" } else { "curl" });
     #[cfg(windows)]
     {

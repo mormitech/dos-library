@@ -77,10 +77,20 @@ pub struct Extra {
     pub url: Option<String>,
 }
 
+/// Where a project names its newest version, if it doesn't use GitHub or Codeberg releases.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct Latest {
+    pub page: String,
+    /// Regex whose first group is a version, written as in the download address.
+    pub pattern: String,
+}
+
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Engine {
     pub name: String,
     pub page: String,
+    #[serde(default)]
+    pub latest: Option<Latest>,
     #[serde(default)]
     pub macos: Option<EngineBuild>,
     #[serde(default)]
@@ -185,6 +195,9 @@ pub enum GameOption {
         default: bool,
         #[serde(default)]
         args: Vec<String>,
+        /// Start this program, next to the engine's own, instead. The option is only offered when it is there.
+        #[serde(default)]
+        exe: Option<String>,
     },
     Choice {
         id: String,

@@ -31,7 +31,19 @@ Games without a remake are listed with `"engine": "dosbox"` so they get a proper
 
 A game can have more than one remake engine: `alts` lists the others, each with only what differs (its own `launch`, `options`, `setup`…). In the app every game with a DOS program gets an engine dropdown: DOSBox, then the game's own engine, then the alternatives. When the selected engine isn't installed yet, its button says Install. Carmageddon, for example, offers DOSBox, dethrace, and the widescreen dethrace fork (with a resolution choice that defaults to your screen, including 21:9).
 
-Carmageddon also lists **dethrace wide (software renderer)**: a widescreen build of dethrace that keeps the software renderer (no OpenGL), built from [mormitech/dethrace-wide](https://github.com/mormitech/dethrace-wide). It has no download yet, so for now point `engine_paths.dethrace_wide` (see Settings) at your own build. Installing it copies the widened 21:9 cockpit pictures from `Deth Race Wide Data/DATA` (next to the engines) into the game's copy. Options: resolution (including 21:9) and high or low (320x200) picture detail.
+Carmageddon also lists **dethrace wide (software renderer)**: a widescreen build of dethrace that keeps the software renderer (no OpenGL), built from [mormitech/dethrace-wide](https://github.com/mormitech/dethrace-wide). Installing it copies the widened 21:9 cockpit pictures from `Deth Race Wide Data/DATA` (next to the engines) into the game's copy. Options: the keys, developer mode, and on Windows the **memory checker**: it starts `dethrace-asan.exe`, a slower build of the same game that finds the cause of crashes (shown when the installed version has it).
+
+## Engine updates
+
+Every game has a **Check for engine updates** button. It asks the release pages of that game's engines (DOSBox too) for newer versions, and offers Update or Install for each. So a new version of an engine doesn't need a new DOSlib.
+
+- Engines on GitHub or Codeberg need nothing extra in the catalog: the page, the file for your system and the program in it follow from the download address in `engines.json`. Other projects name their page in `latest` (`page`, and a regex `pattern` whose first group is the version).
+- Downloads only ever come from the project's own release page, the same one the catalog names.
+- The old version is put back if anything goes wrong, and settings and saved games in the engine's folder move to the new one.
+- What was installed is kept in `doslib-engines.json` in the engines folder. A DOSlib that knows a newer version than that uses its own.
+- Engines you installed yourself (system-wide, or set in `engine_paths`) are never changed.
+
+An option of a game can start another program of the engine: `"exe"` in a `bool` option, next to the engine's own program. It is only shown when that program is there.
 
 ## Settings
 

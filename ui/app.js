@@ -6,7 +6,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function load0(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
-const st = { info: null, rows: [], q: '', sel: load0('sel', ''), view: 'game', busy: {}, prog: {}, logs: {} };
+const st = { info: null, rows: [], q: '', sel: load0('sel', ''), view: 'game', busy: {}, prog: {}, logs: {}, eng: {} };
 
 /* per-game choices, kept on this computer */
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
@@ -72,6 +72,23 @@ const play = (key, index) => {
 };
 const playDos = key => { const r = row(key); st.logs[key] = ''; return busy(key, () => invoke('play_dos', { key, program: programOf(r), speed: speedOf(r) })) };
 
+/* newer versions of a game's engines, from the projects' own release pages */
+async function checkEngines(key) {
+  if (st.eng[key]?.busy) return;
+  st.eng[key] = { busy: true }; paint();
+  try { st.eng[key] = { list: await invoke('check_engines', { key }) } }
+  catch (e) { st.eng[key] = { error: String(e) } }
+  paint();
+}
+async function updateEngine(key, id) {
+  if (st.busy[key]) return;
+  st.logs[key] = '';
+  await busy(key, () => invoke('update_engine', { key, engine: id }), 'install');
+  // An engine can serve several games: what was found out before no longer holds
+  st.eng = {};
+  checkEngines(key);
+}
+
 /* ---------- render ---------- */
 const LABEL = { play: 'Ready', install: 'Not installed', manual: 'Get it from the project page', bad: 'Data incomplete' };
 
@@ -110,6 +127,26 @@ function options(r) {
     return `<label>${esc(x.label)} <select ${at}>${x.choices.map(c => `<option value="${esc(c.value)}"${c === cur ? ' selected' : ''}>${esc(fill(c.label))}</option>`).join('')}</select></label>${cur.hint ? `<span>${esc(cur.hint)}</span>` : ''}`;
   });
   return `<div class="opts">${parts.join('')}</div>`;
+}
+
+function engineUpdates(r) {
+  const c = st.eng[r.key], k = esc(r.key), off = st.busy[r.key] ? ' disabled' : '';
+  const btn = `<button type="button" class="ghost" data-a="engcheck" data-k="${k}"${c?.busy || off ? ' disabled' : ''}>${c?.busy ? 'Checking…' : 'Check for engine updates'}</button>`;
+  const text = x => {
+    const have = x.installed ? `you have ${esc(x.installed)}` : 'installed version unknown';
+    switch (x.state) {
+      case 'update': return `<b>${esc(x.latest)} is available</b>, ${have}`;
+      case 'latest': return `Up to date (${esc(x.latest)})`;
+      case 'new': return `Not installed. Newest version: ${esc(x.latest)}`;
+      case 'own': return 'Your own copy, not installed by DOSlib';
+      case 'manual': return 'No direct download for this system';
+      default: return `Couldn't check: ${esc(x.message)}`;
+    }
+  };
+  const act = x => x.state === 'update' || x.state === 'new'
+    ? `<button type="button" class="${x.state === 'update' ? 'upbtn' : 'ghost'}" data-a="engup" data-k="${k}" data-id="${esc(x.id)}"${off}>${x.state === 'update' ? 'Update' : 'Install'}</button>` : '';
+  const list = c?.list ? `<ul class="eus">${c.list.map(x => `<li class="${x.state}"><span class="n">${esc(x.name)}</span><span class="t">${text(x)}</span>${act(x)}</li>`).join('')}</ul>` : '';
+  return `<div class="engup" aria-live="polite">${btn}${c?.error ? `<span class="t">Couldn't check: ${esc(c.error)}</span>` : ''}${list}</div>`;
 }
 
 const ICONS = {
@@ -158,6 +195,7 @@ function paint() {
       <div class="gtop">${actions(r)}<span class="chip ${s}">${v ? LABEL[s] : ''}</span><span class="meta">${esc(r.folder)}${r.sub ? ' / ' + esc(r.sub) : ''} · ${r.game_id ? r.engines.length + ' way' + (r.engines.length > 1 ? 's' : '') + ' to play' : 'Unknown game'}</span></div>
       <div class="ctl"><span class="lbl">Play with</span><div class="eng">${engineCell(r)}</div></div>
       ${options(r)}
+      ${engineUpdates(r)}
       ${v?.notes.length ? `<p class="desc">${v.notes.map(esc).join(' ')}</p>` : ''}
       ${st.logs[r.key] ? `<div class="log" data-log="${esc(r.key)}">${esc(st.logs[r.key])}</div>` : ''}
     </div></section>`;
@@ -186,6 +224,8 @@ document.body.addEventListener('click', e => {
   if (b.dataset.a === 'install') install(k);
   else if (b.dataset.a === 'play') play(k, +b.dataset.i);
   else if (b.dataset.a === 'dos') playDos(k);
+  else if (b.dataset.a === 'engcheck') checkEngines(k);
+  else if (b.dataset.a === 'engup') updateEngine(k, b.dataset.id);
 });
 document.body.addEventListener('change', e => {
   const t = e.target;

@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use crate::catalog::{Catalog, Engine, EngineBuild, Game, GameOption, Kind, Launch, Step, DOSBOX};
+use crate::engines::{self, Release};
 use crate::fsx::{self, find_ci, names};
 use crate::platform::Platform;
 use crate::scan::{executables, Found};
@@ -257,6 +258,14 @@ fn dosbox_view(env: &Env, cat: &Catalog) -> EngineView {
     }
 }
 
+/// An option that starts another program is only offered when the installed engine has that program.
+fn offered(o: &GameOption, engine: Option<&Path>) -> bool {
+    match o {
+        GameOption::Bool { exe: Some(x), .. } => engine.is_some_and(|e| e.with_file_name(x).exists()),
+        _ => true,
+    }
+}
+
 /// The state of a game with one remake engine (`g` is the game as set up for it).
 pub fn engine_view(env: &Env, cat: &Catalog, f: &Found, g: &Game) -> EngineView {
     let c = Ctx::new(env, cat, f, Some(g), &BTreeMap::new());
@@ -304,7 +313,7 @@ pub fn engine_view(env: &Env, cat: &Catalog, f: &Found, g: &Game) -> EngineView 
         state,
         launches: launches(g, &c).into_iter().map(|l| l.label.unwrap_or_else(|| "Play".into())).collect(),
         notes,
-        options: g.options.clone(),
+        options: g.options.iter().filter(|o| offered(o, engine.as_deref())).cloned().collect(),
     }
 }
 
@@ -432,7 +441,74 @@ pub fn ensure_engine(env: &Env, cat: &Catalog, id: &str, log: Log) -> Result<Pat
     }
     let b = e.build(env.platform).filter(|b| b.kind != Kind::Manual).ok_or_else(|| format!("No download of {} for {}: get it from {}", e.name, env.platform.name(), e.page))?;
     run_script(env, &engine_script(env, id, e, b)?, log)?;
-    env.installed_engine(id, e).ok_or_else(|| format!("{} was downloaded but its program wasn't found", e.name))
+    let exe = env.installed_engine(id, e).ok_or_else(|| format!("{} was downloaded but its program wasn't found", e.name))?;
+    if let Some(r) = engines::known(b) {
+        let _ = engines::remember(&env.engines_dir, id, Release { at: engines::now(), ..r });
+    }
+    Ok(exe)
+}
+
+/// Install another release of an engine in place of the installed one, and set up the games that use it again.
+/// If anything goes wrong the old one stays.
+pub fn upgrade(env: &Env, cat: &Catalog, found: &[Found], id: &str, new: &Release, log: Log) -> Result<(), String> {
+    if engines::is_own(env, id, cat.engine(id)) {
+        return Err("this is your own copy of the engine; DOSlib doesn't change it".into());
+    }
+    let mut cat = cat.clone();
+    let old_version = cat.engine(id).build(env.platform).and_then(engines::known).map(|k| k.version).unwrap_or_default();
+    engines::apply(cat.engines.get_mut(id).ok_or("unknown engine")?, new, env.platform);
+    let e = cat.engine(id);
+    let b = e.build(env.platform).ok_or("no download for this system")?;
+    let script = engine_script(env, id, e, b)?;
+    let dest = env.engine_base(id, Some(b));
+    let mut keep = dest.clone().into_os_string();
+    keep.push(".previous");
+    let keep = PathBuf::from(keep);
+    let remove = |p: &Path| if p.is_dir() { std::fs::remove_dir_all(p) } else { std::fs::remove_file(p) };
+    if keep.exists() {
+        // Left by an update that was cut off: the engine itself, if it isn't there
+        if dest.exists() { remove(&keep) } else { std::fs::rename(&keep, &dest) }.map_err(|e| e.to_string())?;
+    }
+    let had = dest.exists();
+    let since = engines::user_files_since(env, id, &dest);
+    if had {
+        std::fs::rename(&dest, &keep).map_err(|e| format!("can't replace the old version ({e}). If the game is running, close it first"))?;
+    }
+    let done = run_script(env, &script, log).and_then(|_| match env.engine_exe(id, Some(b)).exists() {
+        true => Ok(()),
+        false => Err("the new version is packed differently; it needs a newer DOSlib".to_string()),
+    });
+    if let Err(m) = done {
+        if dest.exists() {
+            let _ = remove(&dest);
+        }
+        if had {
+            std::fs::rename(&keep, &dest).map_err(|e| format!("{m}; and the old version is still in {} ({e})", keep.display()))?;
+            log("The old version was kept.");
+        }
+        return Err(m);
+    }
+    if had {
+        if let Some(t) = since.filter(|_| keep.is_dir()) {
+            let n = engines::carry_over(&keep, &dest, t, (&old_version, &new.version));
+            if n > 0 {
+                log(&format!("Kept {n} of your files (settings, saved games)."));
+            }
+        }
+        let _ = remove(&keep);
+    }
+    engines::remember(&env.engines_dir, id, Release { at: engines::now(), ..new.clone() })?;
+    for f in found {
+        let Ok(g) = game_for(&cat, f, id) else { continue };
+        let c = Ctx::new(env, &cat, f, Some(&g), &BTreeMap::new());
+        if c.root.exists() && !g.setup.is_empty() {
+            if let Err(m) = run_steps(env, &cat, Some(&g), &c, &g.setup, log) {
+                log(&format!("Setting up {} again failed: {m}", g.title));
+            }
+        }
+    }
+    log(&format!("{} is installed.", cat.engine(id).name));
+    Ok(())
 }
 
 /// Quote for the platform's script language.
@@ -684,15 +760,19 @@ pub fn prepare_play(
     log: Log,
 ) -> Result<Start, String> {
     let g = &game_for(cat, f, engine)?;
-    let exe = env.installed_engine(&g.engine, cat.engine(&g.engine)).ok_or("the engine isn't installed")?;
+    let own = env.installed_engine(&g.engine, cat.engine(&g.engine)).ok_or("the engine isn't installed")?;
+    let mut exe = own.clone();
     let c = Ctx::new(env, cat, f, Some(g), extra);
     let l = launches(g, &c).into_iter().nth(index).ok_or("no such launch")?;
     run_steps(env, cat, Some(g), &c, &l.pre, log)?;
     let mut args: Vec<String> = l.args.iter().map(|a| c.expand(a)).collect();
-    for o in &g.options {
+    for o in g.options.iter().filter(|o| offered(o, Some(&own))) {
         match o {
-            GameOption::Bool { id, default, args: extra, .. } => {
+            GameOption::Bool { id, default, args: extra, exe: other, .. } => {
                 if opts.get(id).and_then(|v| v.as_bool()).unwrap_or(*default) {
+                    if let Some(x) = other {
+                        exe = own.with_file_name(x);
+                    }
                     args.extend(extra.iter().map(|a| c.expand(a)));
                 }
             }
@@ -989,7 +1069,7 @@ mod tests {
         let ids: Vec<String> = alt.options.as_ref().unwrap().iter().map(|o| match o {
             GameOption::Bool { id, .. } | GameOption::Choice { id, .. } => id.clone(),
         }).collect();
-        assert_eq!(ids, ["controls", "developer"]);
+        assert_eq!(ids, ["controls", "developer", "asan"]);
         // developer mode is off unless it is switched on
         assert!(!s.args.contains(&"--developer".to_string()), "{:?}", s.args);
         let mut dev = BTreeMap::new();
@@ -1014,5 +1094,48 @@ mod tests {
         assert_eq!(percent("######                 45.2%"), Some(45.2));
         assert_eq!(percent("#################### 100.0%"), Some(100.0));
         assert_eq!(percent("Downloading Deth Race..."), None);
+    }
+
+    #[test]
+    fn asan_program_is_offered_when_it_is_there() {
+        let (t, cat, rows, _) = carma();
+        let e = env(t.path(), Platform::Windows);
+        let exe = fake_engine(&e, &cat, "dethrace_wide");
+        let has = |r: &Row| view(r, "dethrace_wide").options.iter().any(|o| matches!(o, GameOption::Bool { id, .. } if id == "asan"));
+        let mut opts = BTreeMap::new();
+        opts.insert("asan".to_string(), serde_json::Value::Bool(true));
+        let start = |o: &BTreeMap<String, serde_json::Value>| prepare_play(&e, &cat, &rows[0], "dethrace_wide", 0, o, NONE, &|_| {}).unwrap().exe;
+        // A version without it: not offered, and a tick from before starts the normal program
+        assert!(!has(&row(&e, &cat, &rows[0])));
+        assert_eq!(start(&opts), exe);
+        let asan = exe.with_file_name("dethrace-asan.exe");
+        fs::write(&asan, b"").unwrap();
+        assert!(has(&row(&e, &cat, &rows[0])));
+        assert_eq!(start(&opts), asan);
+        assert_eq!(start(&BTreeMap::new()), exe);
+    }
+
+    /// Replacing an engine, with a download from a local file.
+    #[cfg(unix)]
+    #[test]
+    fn upgrade_keeps_the_old_engine_on_failure() {
+        let (t, cat, rows, _) = carma();
+        let e = env(t.path(), Platform::Linux);
+        fs::create_dir_all(&e.temp).unwrap();
+        let mut cat = cat;
+        let en = cat.engines.get_mut("dethrace_wide").unwrap();
+        en.linux = Some(serde_json::from_value(serde_json::json!({"kind": "bin", "url": "file:///x-1.0", "exe": ""})).unwrap());
+        let dir = e.engines_dir.join("dethrace_wide");
+        fs::create_dir_all(&e.engines_dir).unwrap();
+        fs::write(&dir, b"old").unwrap();
+        let rel = |p: &Path, v: &str| Release { version: v.into(), url: format!("file://{}", p.display()), exe: Some(String::new()), ..Release::default() };
+        assert!(upgrade(&e, &cat, &rows, "dethrace_wide", &rel(&t.path().join("missing"), "1.1"), &|_| {}).is_err());
+        assert_eq!(fs::read(&dir).unwrap(), b"old");
+        let new = t.path().join("new-1.1");
+        fs::write(&new, b"new").unwrap();
+        upgrade(&e, &cat, &rows, "dethrace_wide", &rel(&new, "1.1"), &|_| {}).unwrap();
+        assert_eq!(fs::read(&dir).unwrap(), b"new");
+        assert_eq!(engines::load(&e.engines_dir)["dethrace_wide"].version, "1.1");
+        assert!(!e.engines_dir.join("dethrace_wide.previous").exists());
     }
 }

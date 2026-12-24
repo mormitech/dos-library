@@ -892,7 +892,7 @@
             "args": [
               "--developer"
             ]
-          }
+          }, {"id": "asan", "type": "bool", "label": "Memory checker (ASAN build: slower, finds the cause of crashes)", "default": false, "exe": "dethrace-asan.exe"}
         ],
         "launch": [
           {

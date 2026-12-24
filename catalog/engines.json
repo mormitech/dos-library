@@ -45,6 +45,7 @@
     }
   },
   "scummvm": {
+    "latest": {"page": "https://downloads.scummvm.org/frs/scummvm/", "pattern": "href=\"(\\d{4}\\.\\d+\\.\\d+)/\""},
     "name": "ScummVM 2026.4.0",
     "page": "https://www.scummvm.org",
     "macos": {
@@ -96,6 +97,7 @@
     }
   },
   "openttd": {
+    "latest": {"page": "https://cdn.openttd.org/openttd-releases/latest.yaml", "pattern": "version: ([\\d.]+)\\s+name: stable"},
     "name": "OpenTTD 15.3",
     "page": "https://www.openttd.org",
     "macos": {
@@ -112,6 +114,7 @@
     }
   },
   "openxcom": {
+    "latest": {"page": "https://openxcom.org/git-builds/", "pattern": "openxcom_git_(\\d{4}(?:_\\d+)+)_win64"},
     "name": "OpenXcom (2026-06-05)",
     "page": "https://openxcom.org",
     "macos": {

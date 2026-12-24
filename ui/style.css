@@ -166,3 +166,15 @@ code { color: #c9d6ff; font-size: 12px; }
 .ucard.ok .ub span { color: #8fc4a3; }
 .ucard .tk { width: 30px; height: 30px; border-radius: 50%; background: #1d5b38; color: #6fcf97; display: flex; align-items: center; justify-content: center; }
 .ucard .upbtn { padding: 0 20px; }
+
+/* newer versions of a game's engines */
+.engup { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; font-size: 13.5px; }
+.engup .t { color: var(--dim); }
+.engup .t b { color: #fff; }
+.eus { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 760px; border-radius: 12px; background: #181b22; border: 1px solid #2a2e38; }
+.eus li { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 8px 16px; flex-wrap: wrap; }
+.eus li + li { border-top: 1px solid #2a2e38; }
+.eus .n { font-weight: 600; color: #fff; }
+.eus .t { flex: 1; min-width: 180px; }
+.eus li.latest .t { color: #6fcf97; }
+.eus button { min-height: 36px; padding: 0 18px; font-size: 13px; }

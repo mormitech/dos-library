@@ -3,6 +3,7 @@
 
 pub mod catalog;
 pub mod discover;
+pub mod engines;
 pub mod fsx;
 pub mod library;
 pub mod platform;
@@ -64,9 +65,15 @@ impl App {
         self.found.lock().unwrap().iter().find(|f| f.key == key).cloned().ok_or_else(|| format!("unknown game {key}"))
     }
 
-    fn rows(&self) -> Vec<Row> {
+    /// The catalog with the engine updates installed on this computer.
+    fn cat(&self) -> Catalog {
         let env = self.env();
-        self.found.lock().unwrap().iter().map(|f| library::row(&env, &self.catalog, f)).collect()
+        engines::overlay(&self.catalog, &env.engines_dir, env.platform)
+    }
+
+    fn rows(&self) -> Vec<Row> {
+        let (env, cat) = (self.env(), self.cat());
+        self.found.lock().unwrap().iter().map(|f| library::row(&env, &cat, f)).collect()
     }
 }
 
@@ -151,11 +158,50 @@ async fn refresh(app: State<'_, App>) -> Result<Vec<Row>, String> {
 async fn install(handle: AppHandle, app: State<'_, App>, key: String, engine: String) -> Result<Row, String> {
     let f = app.found(&key)?;
     let env = app.env();
-    let cat = app.catalog.clone();
+    let cat = app.cat();
     let log = logger(&handle, &key);
     let f2 = f.clone();
     tauri::async_runtime::spawn_blocking(move || library::install(&env, &cat, &f2, &engine, &log)).await.map_err(|e| e.to_string())??;
-    Ok(library::row(&app.env(), &app.catalog, &f))
+    Ok(library::row(&app.env(), &app.cat(), &f))
+}
+
+/// Ask the release pages of a game's engines (DOSBox too) for newer versions.
+#[tauri::command]
+async fn check_engines(app: State<'_, App>, key: String) -> Result<Vec<engines::Check>, String> {
+    let f = app.found(&key)?;
+    let (env, cat) = (app.env(), app.cat());
+    tauri::async_runtime::spawn_blocking(move || {
+        let ids: Vec<String> = library::row(&env, &cat, &f).engines.into_iter().map(|v| v.id).collect();
+        std::thread::scope(|s| {
+            let jobs: Vec<_> = ids.iter().map(|id| s.spawn(|| engines::check(&env, &cat, id))).collect();
+            jobs.into_iter().filter_map(|j| j.join().ok()).collect()
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// Install the newest release of an engine.
+#[tauri::command]
+async fn update_engine(handle: AppHandle, app: State<'_, App>, key: String, engine: String) -> Result<(), String> {
+    let f = app.found(&key)?;
+    let (env, cat) = (app.env(), app.cat());
+    let found = app.found.lock().unwrap().clone();
+    let log = logger(&handle, &key);
+    tauri::async_runtime::spawn_blocking(move || {
+        if !library::row(&env, &cat, &f).engines.iter().any(|v| v.id == engine) {
+            return Err(format!("{engine} doesn't run this game"));
+        }
+        let new = engines::latest(cat.engine(&engine), env.platform)?;
+        library::upgrade(&env, &cat, &found, &engine, &new, &log)?;
+        // The game's own data, if this engine is new for it
+        if engine != DOSBOX {
+            library::install(&env, &engines::overlay(&cat, &env.engines_dir, env.platform), &f, &engine, &log)?;
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// `screen` is the screen size in pixels, for engines that take a resolution.
@@ -176,7 +222,7 @@ async fn play(
     let mut extra = BTreeMap::new();
     extra.insert("screen_width".to_string(), screen.0.to_string());
     extra.insert("screen_height".to_string(), screen.1.to_string());
-    let start = library::prepare_play(&env, &app.catalog, &f, &engine, index, &options, &extra, &log)?;
+    let start = library::prepare_play(&env, &app.cat(), &f, &engine, index, &options, &extra, &log)?;
     library::spawn(start, log)
 }
 
@@ -184,7 +230,7 @@ async fn play(
 async fn play_dos(handle: AppHandle, app: State<'_, App>, key: String, program: String, speed: String) -> Result<(), String> {
     let f = app.found(&key)?;
     let env = app.env();
-    let cat = app.catalog.clone();
+    let cat = app.cat();
     let log = logger(&handle, &key);
     let dosbox = tauri::async_runtime::spawn_blocking(move || library::ensure_engine(&env, &cat, DOSBOX, &log))
         .await
@@ -228,7 +274,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![info, check_update, apply_update, discover, scan, refresh, install, play, play_dos])
+        .invoke_handler(tauri::generate_handler![info, check_update, apply_update, discover, scan, refresh, install, check_engines, update_engine, play, play_dos])
         .run(tauri::generate_context!())
         .expect("error while running DOSlib");
 }
