@@ -1133,17 +1133,18 @@ mod tests {
         let id = "dethrace_wide";
         fs::create_dir_all(&e.temp).unwrap();
         fs::create_dir_all(&e.engines_dir).unwrap();
-        for v in [None, Some("1.0.0"), Some("1.0.36"), None] {
+        for (v, beta) in [(None, false), (Some("1.0.0"), false), (Some("1.2.0-beta.1"), true), (None, true), (None, false)] {
             let now = engines::overlay(&cat, &e.engines_dir, e.platform);
-            let new = engines::choose(engines::available(now.engine(id), e.platform, false, false).unwrap(), v).unwrap();
+            let new = engines::choose(engines::available(now.engine(id), e.platform, beta, engines::on_beta(&e.engines_dir, id)).unwrap(), v).unwrap();
             upgrade(&e, &now, &rows, id, &new, &|_| {}).unwrap();
             let now = engines::overlay(&cat, &e.engines_dir, e.platform);
-            let c = engines::check(&e, &now, id, false);
+            let c = engines::check(&e, &now, id, beta);
             let exe = e.installed_engine(id, now.engine(id)).unwrap();
             let has = String::from_utf8_lossy(&fs::read(exe).unwrap()).contains(&format!("v{}", new.version));
             println!("{:?}: {} installed {:?}, {} of {:?}, its program says so: {has}", v, now.engine(id).name, c.installed, c.state, c.latest);
             assert_eq!(c.installed.as_deref(), Some(new.version.as_str()));
             assert!(v.is_none_or(|v| v == new.version));
+            assert!(beta || c.betas.is_empty() && !new.version.contains("beta"));
         }
     }
 
