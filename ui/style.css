@@ -77,6 +77,8 @@ code { color: #c9d6ff; font-size: 12px; }
 /* engine buttons */
 .ctl { flex: 1 1 100%; }
 .eng { flex-wrap: wrap; align-items: center; }
+.beta { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+.beta input { width: 18px; height: 18px; accent-color: var(--blue); }
 .ebs { display: flex; flex-wrap: wrap; gap: 10px; }
 .eb { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px 0 12px; border-radius: 12px; text-align: left; font-weight: 400; background: var(--field); border: 1px solid var(--fline); color: var(--ink); }
 .eb .ico { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex: none; background: #2a2e38; }

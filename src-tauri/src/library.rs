@@ -443,8 +443,8 @@ pub fn ensure_engine(env: &Env, cat: &Catalog, id: &str, log: Log) -> Result<Pat
     run_script(env, &engine_script(env, id, e, b)?, log)?;
     let exe = env.installed_engine(id, e).ok_or_else(|| format!("{} was downloaded but its program wasn't found", e.name))?;
     if let Some(r) = engines::known(b) {
-        let pinned = engines::load(&env.engines_dir).get(id).is_some_and(|x| x.pinned && x.url == r.url);
-        let _ = engines::remember(&env.engines_dir, id, Release { at: engines::now(), pinned, ..r });
+        let had = engines::load(&env.engines_dir).remove(id).filter(|x| x.url == r.url).unwrap_or_default();
+        let _ = engines::remember(&env.engines_dir, id, Release { at: engines::now(), pinned: had.pinned, beta: had.beta, ..r });
     }
     Ok(exe)
 }
@@ -1135,10 +1135,10 @@ mod tests {
         fs::create_dir_all(&e.engines_dir).unwrap();
         for v in [None, Some("1.0.0"), Some("1.0.36"), None] {
             let now = engines::overlay(&cat, &e.engines_dir, e.platform);
-            let new = engines::choose(engines::available(now.engine(id), e.platform).unwrap(), v).unwrap();
+            let new = engines::choose(engines::available(now.engine(id), e.platform, false, false).unwrap(), v).unwrap();
             upgrade(&e, &now, &rows, id, &new, &|_| {}).unwrap();
             let now = engines::overlay(&cat, &e.engines_dir, e.platform);
-            let c = engines::check(&e, &now, id);
+            let c = engines::check(&e, &now, id, false);
             let exe = e.installed_engine(id, now.engine(id)).unwrap();
             let has = String::from_utf8_lossy(&fs::read(exe).unwrap()).contains(&format!("v{}", new.version));
             println!("{:?}: {} installed {:?}, {} of {:?}, its program says so: {has}", v, now.engine(id).name, c.installed, c.state, c.latest);

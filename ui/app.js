@@ -67,7 +67,7 @@ const row = key => st.rows.find(r => r.key === key);
 const install = key => {
   const r = row(key), id = engineOf(r).id, c = st.vers[id];
   // not installed yet: the version in the selector is the one to install
-  if (c?.versions?.length > 1 && c.installed == null) return updateEngine(key, id, pickOf(id));
+  if ((c?.versions?.length > 1 || betaOn(id)) && c?.versions?.length && c.installed == null) return updateEngine(key, id, pickOf(id));
   st.logs[key] = ''; return busy(key, () => invoke('install', { key, engine: id }), 'install').then(() => { delete st.vers[id]; paint() });
 };
 const play = (key, index) => {
@@ -77,12 +77,15 @@ const play = (key, index) => {
 };
 const playDos = key => { const r = row(key); st.logs[key] = ''; return busy(key, () => invoke('play_dos', { key, program: programOf(r), speed: speedOf(r) })) };
 
+/* engines whose pre-releases are wanted too: a choice per engine */
+const betaOn = id => load('beta.' + id, false) === true;
+
 /* newer versions of a game's engines, from the projects' own release pages */
 async function checkEngines(key) {
   if (st.eng[key]?.busy) return;
   st.eng[key] = { busy: true }; paint();
   try {
-    const list = await invoke('check_engines', { key });
+    const list = await invoke('check_engines', { key, beta: (row(key)?.engines ?? []).map(v => v.id).filter(betaOn) });
     for (const x of list) st.vers[x.id] = x;
     st.eng[key] = { list };
   }
@@ -94,8 +97,21 @@ async function loadVersions(key, id) {
   if (st.vers[id]) return;
   const mine = st.vers[id] = { busy: true };
   let c;
-  try { c = await invoke('engine_versions', { key, engine: id }) } catch (e) { c = { state: 'error', message: String(e) } }
+  try { c = await invoke('engine_versions', { key, engine: id, beta: betaOn(id) }) } catch (e) { c = { state: 'error', message: String(e) } }
   if (st.vers[id] === mine) { st.vers[id] = c; paint() }
+}
+/* Beta on or off: another list. The old one stays on screen until it is there */
+async function setBeta(key, id, on) {
+  save('beta.' + id, on);
+  const mine = st.vers[id] = { ...st.vers[id], loading: true };
+  paint();
+  let c;
+  try { c = await invoke('engine_versions', { key, engine: id, beta: on }) } catch (e) { c = { state: 'error', message: String(e) } }
+  if (st.vers[id] !== mine) return;
+  if (c.state === 'error') { save('beta.' + id, !on); st.vers[id] = { ...mine, loading: false, failed: true } }
+  else { st.vers[id] = c; delete st.pick[id]; st.eng = {} }
+  paint();
+  $('#beta')?.focus();
 }
 /* the version chosen in the selector: the installed one until another is chosen */
 function pickOf(id) {
@@ -105,7 +121,7 @@ function pickOf(id) {
 async function updateEngine(key, id, version) {
   if (st.busy[key]) return;
   st.logs[key] = '';
-  await busy(key, () => invoke('update_engine', { key, engine: id, version: version ?? null }), 'install');
+  await busy(key, () => invoke('update_engine', { key, engine: id, version: version ?? null, beta: betaOn(id) }), 'install');
   // An engine can serve several games: what was found out before no longer holds
   const checked = st.eng[key];
   st.eng = {}; st.vers = {}; delete st.pick[id];
@@ -159,7 +175,7 @@ function engineUpdates(r) {
     const have = x.installed ? `you have ${esc(x.installed)}` : 'installed version unknown';
     switch (x.state) {
       case 'update': return `<b>${esc(x.latest)} is available</b>, ${have}`;
-      case 'latest': return `Up to date (${esc(x.latest)})`;
+      case 'latest': return `Up to date (${esc(x.installed || x.latest)})`;
       case 'new': return `Not installed. Newest version: ${esc(x.latest)}`;
       case 'own': return 'Your own copy, not installed by DOSlib';
       case 'manual': return 'No direct download for this system';
@@ -195,13 +211,15 @@ function engineCell(r) {
 /* which version of the selected engine to use */
 function versionCell(r) {
   const v = engineOf(r), c = v && st.vers[v.id];
-  if (!v || !(c?.versions?.length > 1)) return '';
-  const k = esc(r.key), id = esc(v.id), off = st.busy[r.key] ? ' disabled' : '', cur = pickOf(v.id), have = c.installed;
-  const opt = x => `<option value="${esc(x)}"${x === cur ? ' selected' : ''}>${esc(x || 'unknown')}${x === c.latest ? ' (latest)' : ''}</option>`;
+  if (!v || !(c?.versions?.length > 1 || (c?.versions?.length && c.can_beta))) return '';
+  const k = esc(r.key), id = esc(v.id), off = st.busy[r.key] || c.loading ? ' disabled' : '', beta = betaOn(v.id), final = c.versions.find(x => !c.betas.includes(x)), cur = pickOf(v.id), have = c.installed;
+  const opt = x => `<option value="${esc(x)}"${x === cur ? ' selected' : ''}>${esc(x || 'unknown')}${c.betas.includes(x) ? ' (beta)' : x === final ? ' (latest)' : ''}</option>`;
   // an installed version that is no longer on the release page
   const own = have != null && !c.versions.includes(have) ? opt(have) : '';
+  const note = c.loading ? 'Checking…' : c.failed ? 'Couldn\'t reach the release page' : beta && !c.betas.length ? 'No beta version right now' : '';
+  const sw = c.can_beta ? `<label class="beta" title="Also list pre-releases: new features early, less tested"><input type="checkbox" id="beta" data-beta="${id}" data-k="${k}"${beta ? ' checked' : ''}${off}> Beta</label>${note ? `<span class="f">${note}</span>` : ''}` : '';
   const go = have != null && cur !== have ? `<button type="button" class="upbtn" data-a="setver" data-k="${k}" data-id="${id}"${off}>Install ${esc(cur)}</button><span class="f">You have ${esc(have || 'an unknown version')}</span>` : '';
-  return `<div class="ctl"><label class="lbl" for="ver">Version</label><div class="eng"><select id="ver" data-ver="${id}"${off}>${own}${c.versions.map(opt).join('')}</select>${go}</div></div>`;
+  return `<div class="ctl"><label class="lbl" for="ver">Version</label><div class="eng"><select id="ver" data-ver="${id}"${off}>${own}${c.versions.map(opt).join('')}</select>${go}${sw}</div></div>`;
 }
 
 const remake = r => r.engines.some(v => !v.dosbox);
@@ -269,6 +287,7 @@ document.body.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.engine) { save('engine.' + t.dataset.engine, t.value); paint(); return }
   if (t.dataset.ver) { st.pick[t.dataset.ver] = t.value; paint(); $('#ver')?.focus(); return }
+  if (t.dataset.beta) { setBeta(t.dataset.k, t.dataset.beta, t.checked); return }
   if (t.dataset.prog) { save('prog.' + t.dataset.prog, t.value); return }
   if (t.dataset.speed) { const r = row(t.dataset.speed); save('speed.' + (r.game_id || r.key), t.value); return }
   if (t.dataset.o) {

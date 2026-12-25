@@ -165,15 +165,15 @@ async fn install(handle: AppHandle, app: State<'_, App>, key: String, engine: St
     Ok(library::row(&app.env(), &app.cat(), &f))
 }
 
-/// Ask the release pages of a game's engines (DOSBox too) for newer versions.
+/// Ask the release pages of a game's engines (DOSBox too) for newer versions; pre-releases count for the engines in `beta`.
 #[tauri::command]
-async fn check_engines(app: State<'_, App>, key: String) -> Result<Vec<engines::Check>, String> {
+async fn check_engines(app: State<'_, App>, key: String, beta: Vec<String>) -> Result<Vec<engines::Check>, String> {
     let f = app.found(&key)?;
     let (env, cat) = (app.env(), app.cat());
     tauri::async_runtime::spawn_blocking(move || {
         let ids: Vec<String> = library::row(&env, &cat, &f).engines.into_iter().map(|v| v.id).collect();
         std::thread::scope(|s| {
-            let jobs: Vec<_> = ids.iter().map(|id| s.spawn(|| engines::check(&env, &cat, id))).collect();
+            let jobs: Vec<_> = ids.iter().map(|id| s.spawn(|| engines::check(&env, &cat, id, beta.contains(id)))).collect();
             jobs.into_iter().filter_map(|j| j.join().ok()).collect()
         })
     })
@@ -183,14 +183,14 @@ async fn check_engines(app: State<'_, App>, key: String) -> Result<Vec<engines::
 
 /// The versions of one engine that can be installed, and the installed one.
 #[tauri::command]
-async fn engine_versions(app: State<'_, App>, key: String, engine: String) -> Result<engines::Check, String> {
+async fn engine_versions(app: State<'_, App>, key: String, engine: String, beta: bool) -> Result<engines::Check, String> {
     let f = app.found(&key)?;
     let (env, cat) = (app.env(), app.cat());
     tauri::async_runtime::spawn_blocking(move || {
         if !library::row(&env, &cat, &f).engines.iter().any(|v| v.id == engine) {
             return Err(format!("{engine} doesn't run this game"));
         }
-        Ok(engines::check(&env, &cat, &engine))
+        Ok(engines::check(&env, &cat, &engine, beta))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -198,7 +198,7 @@ async fn engine_versions(app: State<'_, App>, key: String, engine: String) -> Re
 
 /// Install a release of an engine: the newest, or the `version` the user chose.
 #[tauri::command]
-async fn update_engine(handle: AppHandle, app: State<'_, App>, key: String, engine: String, version: Option<String>) -> Result<(), String> {
+async fn update_engine(handle: AppHandle, app: State<'_, App>, key: String, engine: String, version: Option<String>, beta: bool) -> Result<(), String> {
     let f = app.found(&key)?;
     let (env, cat) = (app.env(), app.cat());
     let found = app.found.lock().unwrap().clone();
@@ -207,7 +207,7 @@ async fn update_engine(handle: AppHandle, app: State<'_, App>, key: String, engi
         if !library::row(&env, &cat, &f).engines.iter().any(|v| v.id == engine) {
             return Err(format!("{engine} doesn't run this game"));
         }
-        let new = engines::choose(engines::available(cat.engine(&engine), env.platform)?, version.as_deref())?;
+        let new = engines::choose(engines::available(cat.engine(&engine), env.platform, beta, engines::on_beta(&env.engines_dir, &engine))?, version.as_deref())?;
         library::upgrade(&env, &cat, &found, &engine, &new, &log)?;
         // The game's own data, if this engine is new for it
         if engine != DOSBOX {

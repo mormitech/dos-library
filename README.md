@@ -39,6 +39,8 @@ Every game has a **Check for engine updates** button. It asks the release pages 
 
 **Version** (under "Play with") lists every version of the selected engine that can be installed, the newest marked **(latest)**. Choose one and press Install to go back to an older version or forward again. An older version you chose stays until you choose another or press Update; settings and saved games come along. The list is there for engines with releases on GitHub or Codeberg.
 
+**Beta**, next to it, also lists the versions a project marked as pre-release, the newest version on top. Without it only final versions are listed and offered. It is a choice per engine; a beta you installed stays when you switch it off, until you choose another version or a newer final version is out.
+
 - Engines on GitHub or Codeberg need nothing extra in the catalog: the page, the file for your system and the program in it follow from the download address in `engines.json`. Other projects name their page in `latest` (`page`, and a regex `pattern` whose first group is the version).
 - Downloads only ever come from the project's own release page, the same one the catalog names.
 - The old version is put back if anything goes wrong, and settings and saved games in the engine's folder move to the new one.
