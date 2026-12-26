@@ -1,7 +1,8 @@
 name: Release
 
-# Builds DOSlib for macOS, Windows and Linux and attaches the installers
-# to the GitHub release of the tag. Start it by pushing a tag like v1.0.0, or
+# Builds DOSlib for Windows and Linux and attaches the installers to the GitHub
+# release of the tag. The macOS package is built on a developer Mac from the tag
+# and attached by hand. Start it by pushing a tag like v1.0.0, or
 # by hand from the Actions tab (it then uses the version in tauri.conf.json).
 
 on:
@@ -18,8 +19,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
-            args: "--target universal-apple-darwin"
           - os: ubuntu-22.04
             args: ""
           - os: windows-latest
@@ -39,8 +38,6 @@ jobs:
           node-version: 20
 
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - uses: swatinem/rust-cache@v2
         with:
