@@ -719,7 +719,7 @@
           {
             "value": "arrows",
             "label": "Arrow keys",
-            "hint": "Up accelerates, down brakes, left/right steer.",
+            "hint": "Up accelerates, down brakes, left/right steer. W A S D move the camera. Sound toggle moves to N, look forward to G.",
             "pre": [
               {
                 "patch_lines": {
@@ -735,7 +735,17 @@
                     "46": "70",
                     "47": "71",
                     "48": "72",
-                    "49": "73"
+                    "49": "73",
+                    "30": "43",
+                    "31": "39",
+                    "32": "21",
+                    "33": "24",
+                    "36": "34",
+                    "51": "27",
+                    "50": "37",
+                    "52": "25",
+                    "64": "69",
+                    "65": "106"
                   }
                 }
               }
@@ -813,7 +823,7 @@
               {
                 "value": "arrows",
                 "label": "Arrow keys",
-                "hint": "Up accelerates, down brakes, left/right steer.",
+                "hint": "Up accelerates, down brakes, left/right steer. W A S D move the camera. Sound toggle moves to N, look forward to G.",
                 "pre": [
                   {
                     "patch_lines": {
@@ -829,7 +839,17 @@
                         "46": "70",
                         "47": "71",
                         "48": "72",
-                        "49": "73"
+                        "49": "73",
+                        "30": "43",
+                        "31": "39",
+                        "32": "21",
+                        "33": "24",
+                        "36": "34",
+                        "51": "27",
+                        "50": "37",
+                        "52": "25",
+                        "64": "69",
+                        "65": "106"
                       }
                     }
                   }
