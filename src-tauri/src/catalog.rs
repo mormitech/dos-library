@@ -183,6 +183,10 @@ pub struct Choice {
     pub pre: Vec<Step>,
     #[serde(default)]
     pub args: Vec<String>,
+    /// The engine's own parameter for this choice, such as `--keys=arrows`. An engine that knows it gets it,
+    /// and `pre` is not run: files that `pre` changed earlier get their original contents back.
+    #[serde(default)]
+    pub own_arg: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

@@ -268,7 +268,7 @@ $('#browse').onclick = async () => {
 };
 document.body.addEventListener('click', e => {
   const u = e.target.closest('[data-url]');
-  if (u) { e.preventDefault(); window.__TAURI__.opener.openUrl(u.dataset.url); return }
+  if (u) { e.preventDefault(); openPage(u.dataset.url); return }
   const g = e.target.closest('[data-sel]');
   if (g) { st.sel = g.dataset.sel; st.view = 'game'; save('sel', st.sel); paint(); return }
   const eb = e.target.closest('[data-engine-btn]');
@@ -303,7 +303,18 @@ let upd = null, ver = '', checked = null;
 const US = { state: 'idle' }; // idle | checking | update | latest | error
 const DOWN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
 const TICK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const win = () => st.info && st.info.platform === 'windows';
+const selfUpdate = () => st.info && (st.info.platform === 'windows' || (st.info.platform === 'macos' && upd && upd.app_url));
+/* A click must never go unanswered: what the browser is not opened for is shown, with the address to copy */
+async function openPage(url) {
+  try { await window.__TAURI__.opener.openUrl(url); return true }
+  catch (e) { notice(`The browser could not be opened (${e}). The address is: ${url}`); return false }
+}
+function notice(text) {
+  let n = $('#notice');
+  if (!n) { n = document.createElement('div'); n.id = 'notice'; n.setAttribute('role', 'alert'); document.body.append(n); n.onclick = () => { if (!String(getSelection())) n.hidden = true } }
+  n.textContent = text; n.hidden = false;
+}
+window.addEventListener('unhandledrejection', e => notice(`Something went wrong: ${e.reason}`));
 function ago() {
   if (!checked) return 'Not checked yet';
   const m = Math.round((Date.now() - checked) / 60000);
@@ -311,17 +322,20 @@ function ago() {
 }
 function renderUpdate() {
   const rail = $('#updrail'), chip = $('#vchip'), set = $('#updset'), s = US.state;
-  const btn = `<button type="button" class="doupd upbtn">${win() ? DOWN + 'Update now' : DOWN + 'Download'}</button>`;
+  const btn = US.busy ? `<button type="button" class="upbtn" disabled>${esc(US.busy)}</button>`
+    : `<button type="button" class="doupd upbtn">${DOWN}${selfUpdate() ? 'Update now' : 'Download'}</button>`;
+  const note = US.note ? `<div class="unote" role="alert">${esc(US.note)}</div>` : '';
+  const byhand = US.failed ? '<button type="button" class="ghost byhand">Download in the browser</button>' : '';
   if (s === 'update') {
     rail.hidden = false;
-    rail.innerHTML = `<div class="ut"><span class="dot"></span>Update available</div><div class="us2">DOSlib ${esc(upd.version)} · you have ${esc(ver)}</div>${btn}`;
+    rail.innerHTML = `<div class="ut"><span class="dot"></span>Update available</div><div class="us2">DOSlib ${esc(upd.version)} · you have ${esc(ver)}</div>${note}${btn}${byhand}`;
   } else rail.hidden = true;
   chip.innerHTML = s === 'latest' ? `<span class="okchip">${TICK}Up to date</span>`
     : s === 'checking' ? '<span class="dim">Checking…</span>'
     : `<span class="dim">DOSlib ${esc(ver)}</span>`;
   const chk = '<button type="button" class="ghost chkbtn">';
   set.innerHTML = s === 'update'
-    ? `<div class="ucard up"><div class="ub"><b>Version ${esc(upd.version)} is available</b><span>You have ${esc(ver)}. <a href="#" data-url="${esc(upd.page)}">What's new</a></span></div>${btn}</div>`
+    ? `<div class="ucard up"><div class="ub"><b>Version ${esc(upd.version)} is available</b><span>You have ${esc(ver)}. <a href="#" data-url="${esc(upd.page)}">What's new</a></span>${note}</div>${btn}${byhand}</div>`
     : s === 'latest'
     ? `<div class="ucard ok"><span class="tk">${TICK}</span><div class="ub"><b>DOSlib is up to date</b><span>Version ${esc(ver)} · ${ago().toLowerCase()}</span></div>${chk}Check again</button></div>`
     : s === 'error'
@@ -343,14 +357,19 @@ async function checkUpdate(manual) {
 $('#chk').onclick = () => checkUpdate(true);
 document.addEventListener('click', async e => {
   if (e.target.closest('.chkbtn')) { checkUpdate(true); return }
-  const b = e.target.closest('.doupd');
-  if (!b || !upd) return;
+  const hand = e.target.closest('.byhand');
+  const b = hand || e.target.closest('.doupd');
+  if (!b || !upd || US.busy) return;
   e.preventDefault();
-  if (win()) {
-    document.querySelectorAll('.doupd').forEach(x => { x.disabled = true; x.textContent = 'Downloading…' });
-    try { await invoke('apply_update', { update: upd }) }
-    catch (err) { US.state = 'error'; US.msg = `Update failed: ${err}`; renderUpdate() }
-  } else window.__TAURI__.opener.openUrl(upd.asset_url);
+  US.note = ''; US.failed = false;
+  if (selfUpdate() && !hand) {
+    US.busy = 'Downloading…'; renderUpdate();
+    try { await invoke('apply_update', { update: upd }); US.busy = 'Restarting…' }
+    catch (err) { US.busy = ''; US.failed = true; US.note = `The update did not work: ${err}.` }
+  } else if (await openPage(upd.asset_url)) {
+    US.note = `Your browser downloads it. ${st.info.platform === 'macos' ? 'Quit DOSlib, open the file and drag DOSlib into Applications.' : 'Quit DOSlib and start the new file.'}`;
+  }
+  renderUpdate();
 });
 
 /* ---------- start ---------- */

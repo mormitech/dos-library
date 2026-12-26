@@ -120,7 +120,7 @@ async fn check_update(handle: AppHandle) -> Result<Option<update::Update>, Strin
     tauri::async_runtime::spawn_blocking(move || update::check(&current)).await.map_err(|e| e.to_string())?
 }
 
-/// Windows: download the new installer and start it, then quit so it can replace the files.
+/// Windows: download the new installer and start it, then quit so it can replace the files. Mac: replace the app and start the new one.
 #[tauri::command]
 async fn apply_update(handle: AppHandle, app: State<'_, App>, update: update::Update) -> Result<(), String> {
     let dir = app.data.join("update");

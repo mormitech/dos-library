@@ -111,6 +111,18 @@ pub fn patch_lines(dir: &Path, files: &[String], set: &[(usize, String)]) -> Res
     Ok(n)
 }
 
+/// Undo `patch_lines`: put the kept originals back. Without one there is nothing to do, so later changes by the game stay.
+pub fn unpatch(dir: &Path, files: &[String]) -> Result<(), String> {
+    let list = names(dir);
+    for f in files {
+        if let Some(orig) = find_ci(&list, &format!("{f}.orig")) {
+            let path = dir.join(orig);
+            fs::rename(&path, path.with_extension("")).map_err(|e| format!("{}: {e}", path.display()))?;
+        }
+    }
+    Ok(())
+}
+
 /// Set `section` -> `key` = `value` entries in an INI file, creating it if needed and
 /// keeping its other lines. Sections and keys are matched case-insensitively.
 pub fn write_ini(path: &Path, set: &[(String, String, String)]) -> Result<(), String> {

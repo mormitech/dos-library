@@ -822,6 +822,7 @@
             "choices": [
               {
                 "value": "arrows",
+                "own_arg": "--keys=arrows",
                 "label": "Arrow keys",
                 "hint": "Up accelerates, down brakes, left/right steer. W A S D move the camera. Sound toggle moves to N, look forward to G.",
                 "pre": [
@@ -857,6 +858,7 @@
               },
               {
                 "value": "wasd",
+                "own_arg": "--keys=wasd",
                 "label": "WASD",
                 "hint": "W accelerates, S brakes, A/D steer. Sound toggle moves to N, look forward to G.",
                 "pre": [
@@ -884,6 +886,7 @@
               },
               {
                 "value": "numpad",
+                "own_arg": "--keys=numpad",
                 "label": "Numpad (original)",
                 "hint": "Keypad 8/2 accelerate/brake, 4/6 steer.",
                 "pre": [

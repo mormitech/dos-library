@@ -258,6 +258,12 @@ fn dosbox_view(env: &Env, cat: &Catalog) -> EngineView {
     }
 }
 
+/// Does the program know this parameter? Its file has the name in it, up to the `=`. (The version doesn't tell: it can be the user's own build.)
+fn knows(program: &Path, arg: &str) -> bool {
+    let name = &arg.as_bytes()[..arg.find('=').map_or(arg.len(), |i| i + 1)];
+    std::fs::read(program).is_ok_and(|b| b.windows(name.len()).any(|w| w == name))
+}
+
 /// An option that starts another program is only offered when the installed engine has that program.
 fn offered(o: &GameOption, engine: Option<&Path>) -> bool {
     match o {
@@ -785,7 +791,14 @@ pub fn prepare_play(
             GameOption::Choice { id, default, choices, .. } => {
                 let v = opts.get(id).and_then(|v| v.as_str()).unwrap_or(default);
                 if let Some(ch) = choices.iter().find(|ch| ch.value == v) {
-                    run_steps(env, cat, Some(g), &c, &ch.pre, log)?;
+                    if let Some(a) = ch.own_arg.as_ref().filter(|a| knows(&own, a)) {
+                        for p in ch.pre.iter().filter_map(|s| s.patch_lines.as_ref()) {
+                            fsx::unpatch(&c.path(&p.dir), &p.files)?;
+                        }
+                        args.push(a.clone());
+                    } else {
+                        run_steps(env, cat, Some(g), &c, &ch.pre, log)?;
+                    }
                     args.extend(ch.args.iter().map(|a| c.expand(a)));
                 }
             }
@@ -1027,6 +1040,39 @@ mod tests {
         assert_eq!(km.split("\r\n").nth(48), Some("43"));
         // The original folder is untouched.
         assert_eq!(fs::read_to_string(t.path().join("dos/carma/DATA/KEYMAP_0.TXT")).unwrap(), keys);
+    }
+
+    #[test]
+    fn carmageddon_keys_as_a_parameter() {
+        let (t, cat, rows, keys) = carma();
+        let e = env(t.path(), Platform::MacOS);
+        fake_engine(&e, &cat, "dethrace_wide");
+        let art = e.engines_dir.join("Deth Race Wide Data/DATA");
+        fs::create_dir_all(art.join("11X48X8/PIXELMAP")).unwrap();
+        fs::write(art.join("11X48X8/PIXELMAP/CKPT80F.PIX"), b"x").unwrap();
+        fs::write(art.join("COCKPIT.TXT"), b"x").unwrap();
+        install(&e, &cat, &rows[0], "dethrace_wide", &|_| {}).unwrap();
+        let file = t.path().join("games/Carmageddon/DATA/KEYMAP_0.TXT");
+        let start = |keys: &str| {
+            let opts = BTreeMap::from([("controls".to_string(), serde_json::json!(keys))]);
+            prepare_play(&e, &cat, &rows[0], "dethrace_wide", 0, &opts, NONE, &|_| {}).unwrap().args
+        };
+
+        // An older version doesn't know it: the key file is changed
+        assert!(!start("arrows").iter().any(|a| a.starts_with("--keys")));
+        assert_eq!(fs::read_to_string(&file).unwrap().split("\r\n").nth(48), Some("72"));
+
+        // One that does gets the parameter, and its key file back
+        let exe = e.installed_engine("dethrace_wide", cat.engine("dethrace_wide")).unwrap();
+        fs::write(&exe, b"xx --keys=%s is not known xx").unwrap();
+        for k in ["arrows", "wasd", "numpad"] {
+            assert!(start(k).contains(&format!("--keys={k}")));
+            assert_eq!(fs::read_to_string(&file).unwrap(), keys);
+        }
+        // A key chosen in the game's own menu stays
+        fs::write(&file, "own").unwrap();
+        start("arrows");
+        assert_eq!(fs::read_to_string(&file).unwrap(), "own");
     }
 
     #[test]

@@ -180,3 +180,8 @@ code { color: #c9d6ff; font-size: 12px; }
 .eus .t { flex: 1; min-width: 180px; }
 .eus li.latest .t { color: #6fcf97; }
 .eus button { min-height: 36px; padding: 0 18px; font-size: 13px; }
+.unote { font-size: 12px; line-height: 1.4; color: #ffd9a0; margin: 0 0 10px; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.byhand { width: 100%; margin-top: 8px; }
+.ucard .byhand { width: auto; margin-top: 0; }
+#notice { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: min(640px, 90vw); padding: 12px 16px; border-radius: 10px; background: #4a2a14; border: 1px solid #a5672c; color: #ffe6c9; font-size: 13px; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; z-index: 50; }
+#notice[hidden] { display: none; }
