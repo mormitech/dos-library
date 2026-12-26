@@ -650,7 +650,7 @@ pub fn engine_script(env: &Env, id: &str, e: &Engine, b: &EngineBuild) -> Result
 }
 
 /// Of the paths `find` lists, the one least deep in the download. A package can hold an app twice
-/// (dethrace has a second one in bin, without its libraries), and `find` lists them in any order.
+/// (dethrace wide up to 1.2.0 has a second one in bin, without its libraries), and `find` lists them in any order.
 const TOPMOST: &str = "awk -F/ '{print NF \"\\t\" $0}' | sort -n | head -1 | cut -f2-";
 
 /// Run a script and send its output, line by line, to the log.

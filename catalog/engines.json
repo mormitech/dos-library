@@ -318,10 +318,10 @@
     }
   },
   "dethrace_wide": {
-    "name": "dethrace wide 1.1.0 (software renderer)",
+    "name": "dethrace wide 1.2.1 (software renderer)",
     "page": "https://github.com/mormitech/dethrace-wide",
     "macos": {
-      "url": "https://github.com/mormitech/dethrace-wide/releases/download/v1.1.0/dethrace-v1.1.0-macos-arm64-x64.dmg",
+      "url": "https://github.com/mormitech/dethrace-wide/releases/download/v1.2.1/dethrace-v1.2.1-macos-arm64-x64.dmg",
       "kind": "dmg",
       "find": "Deth Race.app",
       "dest": "Deth Race Wide.app",
@@ -338,9 +338,9 @@
       ]
     },
     "windows": {
-      "url": "https://github.com/mormitech/dethrace-wide/releases/download/v1.1.0/dethrace-v1.1.0-windows-x64.zip",
+      "url": "https://github.com/mormitech/dethrace-wide/releases/download/v1.2.1/dethrace-v1.2.1-windows-x64.zip",
       "kind": "zip",
-      "exe": "dethrace-v1.1.0-windows-x64/dethrace.exe",
+      "exe": "dethrace-v1.2.1-windows-x64/dethrace.exe",
       "extra": [
         {
           "find": "DATA",
