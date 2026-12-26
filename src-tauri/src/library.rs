@@ -583,7 +583,7 @@ pub fn engine_script(env: &Env, id: &str, e: &Engine, b: &EngineBuild) -> Result
                     s.push_str("mkdir -p \"$T/x\" && unzip -q \"$T/pkg\" -d \"$T/x\"\n");
                 }
                 if b.find.is_some() {
-                    s.push_str(&format!("A=$(find \"$T/x\" -maxdepth 4 -name {} | head -1)\n", qq(find)));
+                    s.push_str(&format!("A=$(find \"$T/x\" -maxdepth 4 -name {} | {TOPMOST})\n", qq(find)));
                 } else {
                     s.push_str("A=\"$T/x\"\n");
                 }
@@ -592,7 +592,7 @@ pub fn engine_script(env: &Env, id: &str, e: &Engine, b: &EngineBuild) -> Result
                     return Err("dmg downloads only work on macOS".into());
                 }
                 s.push_str(&format!(
-                    "mkdir \"$T/m\"\nhdiutil attach -nobrowse -readonly -noverify -mountpoint \"$T/m\" \"$T/pkg\" >/dev/null\nA=$(find \"$T/m\" -maxdepth 2 -name {} | head -1)\n",
+                    "mkdir \"$T/m\"\nhdiutil attach -nobrowse -readonly -noverify -mountpoint \"$T/m\" \"$T/pkg\" >/dev/null\nA=$(find \"$T/m\" -maxdepth 2 -name {} | {TOPMOST})\n",
                     qq(find)
                 ));
             }
@@ -619,7 +619,7 @@ pub fn engine_script(env: &Env, id: &str, e: &Engine, b: &EngineBuild) -> Result
                     None => from.to_string(),
                 };
                 s.push_str(&format!(
-                    "X=$(find \"{from}\" -maxdepth 4 -name {f} | head -1)\n[ -n \"$X\" ] || {{ echo {miss}; exit 1; }}\nrm -rf {d}\nmkdir -p \"$(dirname {d})\"\ncp -R \"$X\" {d}\n",
+                    "X=$(find \"{from}\" -maxdepth 4 -name {f} | {TOPMOST})\n[ -n \"$X\" ] || {{ echo {miss}; exit 1; }}\nrm -rf {d}\nmkdir -p \"$(dirname {d})\"\ncp -R \"$X\" {d}\n",
                     f = qq(&x.find),
                     miss = qq(&format!("Not found in the download: {}", x.find)),
                     d = qq(&d)
@@ -648,6 +648,10 @@ pub fn engine_script(env: &Env, id: &str, e: &Engine, b: &EngineBuild) -> Result
     s.push_str("echo Done.\n");
     Ok(s)
 }
+
+/// Of the paths `find` lists, the one least deep in the download. A package can hold an app twice
+/// (dethrace has a second one in bin, without its libraries), and `find` lists them in any order.
+const TOPMOST: &str = "awk -F/ '{print NF \"\\t\" $0}' | sort -n | head -1 | cut -f2-";
 
 /// Run a script and send its output, line by line, to the log.
 pub fn run_script(env: &Env, body: &str, log: Log) -> Result<(), String> {
@@ -955,12 +959,31 @@ mod tests {
         let e = cat.engine("dethrace");
         let s = engine_script(&mac, "dethrace", e, e.build(Platform::MacOS).unwrap()).unwrap();
         assert!(s.contains("hdiutil attach") && s.contains("libSDL3.dylib") && s.contains("codesign"));
+        assert!(s.contains(TOPMOST) && !s.contains("| head -1)"));
         let win = env(t.path(), Platform::Windows);
         let s = engine_script(&win, "dethrace", e, e.build(Platform::Windows).unwrap()).unwrap();
         assert!(s.contains("tar -xf") && s.contains("curl.exe"));
         let omf = cat.engine("openomf");
         let s = engine_script(&mac, "openomf", omf, omf.build(Platform::MacOS).unwrap()).unwrap();
         assert!(s.contains("api.github.com"));
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn the_app_on_top_is_taken() {
+        let t = tempfile::tempdir().unwrap();
+        for d in ["a b/Deth Race.app", "Deth Race.app", "bin/Deth Race.app"] {
+            fs::create_dir_all(t.path().join("m").join(d)).unwrap();
+        }
+        // find's own order, and the other way round
+        for order in ["cat", "sort -r"] {
+            let out = Command::new("bash")
+                .args(["-c", &format!("find \"$0/m\" -maxdepth 2 -name 'Deth Race.app' | {order} | {TOPMOST}")])
+                .arg(t.path())
+                .output()
+                .unwrap();
+            assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), t.path().join("m/Deth Race.app").to_string_lossy());
+        }
     }
 
     #[test]
