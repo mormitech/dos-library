@@ -60,5 +60,5 @@ Debian/Ubuntu can use the `*.deb` instead (`sudo apt install ./DOS.Library_1.0.0
 ## Notes
 
 - The game files must already be on the computer. The app does not provide them.
-- The Carmageddon entry "dethrace wide (software renderer)" has no download yet: it needs a build of `mormitech/dethrace-wide` set under `engine_paths` in `settings.json`. The other Carmageddon engines install by themselves.
+- The Carmageddon entry "mormiRace (software renderer)" has no download yet: it needs a build of `mormitech/mormiRace` set under `engine_paths` in `settings.json`. The other Carmageddon engines install by themselves.
 - Building from source instead: install Rust and Node.js, then `npm install` and `npm run build` (see the README).

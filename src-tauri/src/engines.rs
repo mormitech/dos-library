@@ -37,8 +37,19 @@ pub struct Release {
 
 pub type Records = BTreeMap<String, Release>;
 
+/// Projects that got a new name: old and new. GitHub forwards the old addresses, but lists the downloads under the new name.
+const RENAMED: [(&str, &str); 1] = [("https://github.com/mormitech/dethrace-wide/", "https://github.com/mormitech/mormiRace/")];
+
 pub fn load(engines_dir: &Path) -> Records {
-    std::fs::read_to_string(engines_dir.join(FILE)).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
+    let mut all: Records = std::fs::read_to_string(engines_dir.join(FILE)).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+    for r in all.values_mut() {
+        for (old, new) in RENAMED {
+            if let Some(rest) = r.url.strip_prefix(old) {
+                r.url = format!("{new}{rest}");
+            }
+        }
+    }
+    all
 }
 
 pub fn remember(engines_dir: &Path, id: &str, r: Release) -> Result<(), String> {
@@ -448,7 +459,7 @@ mod tests {
     #[test]
     fn newest_dethrace_wide() {
         let b = build("dethrace_wide", Platform::Windows);
-        let j = releases("mormitech/dethrace-wide", &[
+        let j = releases("mormitech/mormiRace", &[
             ("v9.0.2", false, &["dethrace-v9.0.2-linux-x64.tar.gz"]), // the Windows file isn't there yet
             ("v9.0.0", false, &["dethrace-v9.0.0-windows-x64.zip"]),
             ("v9.0.1", false, &["dethrace-v9.0.1-macos-arm64-x64.dmg", "dethrace-v9.0.1-windows-x64.zip", "dethrace-v9.0.1-windows-x86.zip"]),
@@ -466,7 +477,7 @@ mod tests {
         let b = build("dethrace_wide", Platform::Windows);
         let zip = |v: &str| format!("dethrace-v{v}-windows-x64.zip");
         let (a, c, d) = (zip("9.0.2"), zip("9.0.10"), zip("9.0.9"));
-        let j = releases("mormitech/dethrace-wide", &[("v9.0.2", false, &[&a]), ("v9.0.10", false, &[&c]), ("v9.0.9", false, &[&d]), ("v9.0.8", false, &["dethrace-v9.0.8-linux-x64.tar.gz"])]);
+        let j = releases("mormitech/mormiRace", &[("v9.0.2", false, &[&a]), ("v9.0.10", false, &[&c]), ("v9.0.9", false, &[&d]), ("v9.0.8", false, &["dethrace-v9.0.8-linux-x64.tar.gz"])]);
         let list = all(&j, &repo(b.url.as_deref().unwrap()).unwrap(), &b, false, true).unwrap();
         assert_eq!(list.iter().map(|r| r.version.as_str()).collect::<Vec<_>>(), ["9.0.10", "9.0.9", "9.0.2"]);
         let r = choose(list.clone(), Some("9.0.2")).unwrap();
@@ -481,7 +492,7 @@ mod tests {
         let mut b = build("dethrace_wide", Platform::Windows);
         let zip = |v: &str| format!("dethrace-v{v}-windows-x64.zip");
         let (f1, f2, b1, b2, b10) = (zip("9.0.0"), zip("9.1.0"), zip("9.1.0-beta.1"), zip("9.2.0-beta.2"), zip("9.2.0-beta.10"));
-        let j = releases("mormitech/dethrace-wide", &[("v9.1.0", false, &[&f2]), ("v9.2.0-beta.2", true, &[&b2]), ("v9.2.0-beta.10", true, &[&b10]), ("v9.1.0-beta.1", true, &[&b1]), ("v9.0.0", false, &[&f1])]);
+        let j = releases("mormitech/mormiRace", &[("v9.1.0", false, &[&f2]), ("v9.2.0-beta.2", true, &[&b2]), ("v9.2.0-beta.10", true, &[&b10]), ("v9.1.0-beta.1", true, &[&b1]), ("v9.0.0", false, &[&f1])]);
         let list = |b: &EngineBuild, beta, only_pre| all(&j, &repo(b.url.as_deref().unwrap()).unwrap(), b, beta, only_pre).unwrap();
         let names = |l: &[Release]| l.iter().map(|r| r.version.clone()).collect::<Vec<_>>();
         assert_eq!(names(&list(&b, false, true)), ["9.1.0", "9.0.0"]);
@@ -590,6 +601,27 @@ mod tests {
         let o = overlay(&cat, t.path(), p);
         assert!(o.engine("dethrace_wide").name.contains("0.0.1"));
         assert!(o.engine("dethrace_wide").build(p).unwrap().exe.as_ref().unwrap().contains("0.0.1"));
+    }
+
+    /// Installed when the project still had its old name: finds the releases under the new one.
+    #[test]
+    fn renamed_project() {
+        let t = tempfile::tempdir().unwrap();
+        let (cat, p) = (Catalog::builtin(), Platform::Windows);
+        let zip = |v: &str| format!("dethrace-v{v}-windows-x64.zip");
+        let old = Release {
+            version: "9.0.1".into(),
+            url: format!("https://github.com/mormitech/dethrace-wide/releases/download/v9.0.1/{}", zip("9.0.1")),
+            exe: Some("dethrace-v9.0.1-windows-x64/dethrace.exe".into()),
+            ..Release::default()
+        };
+        remember(t.path(), "dethrace_wide", old).unwrap();
+        let o = overlay(&cat, t.path(), p);
+        let b = o.engine("dethrace_wide").build(p).unwrap();
+        let (a, c) = (zip("9.0.1"), zip("9.0.2"));
+        let r = find(&releases("mormitech/mormiRace", &[("v9.0.1", false, &[&a]), ("v9.0.2", false, &[&c])]), b).unwrap();
+        assert_eq!((r.version.as_str(), r.exe.as_deref()), ("9.0.2", Some("dethrace-v9.0.2-windows-x64/dethrace.exe")));
+        assert_eq!(judge(known(b).as_ref(), &r), "update");
     }
 
     #[test]
